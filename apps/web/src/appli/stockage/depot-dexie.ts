@@ -11,6 +11,7 @@ import {
 } from '@memome/core'
 import { Dexie, liveQuery, type EntityTable, type Table } from 'dexie'
 import type { Depot, Donnees, Ecriture } from './depot.ts'
+import { creerJournal, type Journal } from './journal.ts'
 
 /**
  * La base IndexedDB de l'appareil (ADR-0006) : une table par liste, un élément par ligne,
@@ -36,12 +37,32 @@ export class BaseMemoMe extends Dexie {
 
 const tables = (b: BaseMemoMe) => [b.categories, b.notes, b.budgets, b.lignes]
 
+/** Le journal des écritures en cours de cette base, dans localStorage. */
+export const journalDe = (base: BaseMemoMe): Journal => creerJournal(`${base.name}-en-attente`)
+
 /**
- * À l'ouverture : crée les catégories fixes qui manquent, et efface pour de bon ce qui est
- * à la corbeille depuis plus de 30 jours.
+ * À l'ouverture : remet les écritures que la dernière fermeture a interrompues (sauf si la
+ * base a plus récent), crée les catégories fixes qui manquent, et efface pour de bon ce qui
+ * est à la corbeille depuis plus de 30 jours.
  */
-export async function preparer(base: BaseMemoMe, quand: Moment = momentDe()): Promise<void> {
+export async function preparer(
+  base: BaseMemoMe,
+  quand: Moment = momentDe(),
+  journal: Journal = journalDe(base),
+): Promise<void> {
+  const restes = journal.restes()
   await base.transaction('rw', tables(base), async () => {
+    for (const [table, elements] of [
+      [base.categories, restes.categories],
+      [base.notes, restes.notes],
+      [base.budgets, restes.budgets],
+      [base.lignes, restes.lignes],
+    ] as [Table<Element, string>, Element[] | undefined][]) {
+      for (const x of elements ?? []) {
+        const present = await table.get(x.id)
+        if (!present || present.modifieLe <= x.modifieLe) await table.put(x)
+      }
+    }
     const presentes = new Set(await base.categories.toCollection().primaryKeys())
     const manquantes = categoriesFixes(quand).filter((c) => !presentes.has(c.id))
     if (manquantes.length) await base.categories.bulkAdd(manquantes)
@@ -49,6 +70,7 @@ export async function preparer(base: BaseMemoMe, quand: Moment = momentDe()): Pr
       await table.filter((e) => estAPurger(e, quand.instant)).delete()
     }
   })
+  journal.vider()
 }
 
 async function toutLire(base: BaseMemoMe): Promise<Donnees> {
@@ -60,8 +82,11 @@ async function toutLire(base: BaseMemoMe): Promise<Donnees> {
   }))
 }
 
-export function depotDexie(base: BaseMemoMe = new BaseMemoMe()): Depot {
-  const pret = preparer(base)
+export function depotDexie(
+  base: BaseMemoMe = new BaseMemoMe(),
+  journal: Journal = journalDe(base),
+): Depot {
+  const pret = preparer(base, momentDe(), journal)
   return {
     immediates: () => null,
     surveiller(rappel, erreur) {
@@ -78,6 +103,8 @@ export function depotDexie(base: BaseMemoMe = new BaseMemoMe()): Depot {
       }
     },
     async ecrire(e: Ecriture) {
+      // Noté avant la moindre attente : si l'onglet se ferme maintenant, rien n'est perdu.
+      const n = journal.noter(e)
       await pret
       await base.transaction('rw', tables(base), async () => {
         if (e.categories?.length) await base.categories.bulkPut(e.categories)
@@ -85,6 +112,7 @@ export function depotDexie(base: BaseMemoMe = new BaseMemoMe()): Depot {
         if (e.budgets?.length) await base.budgets.bulkPut(e.budgets)
         if (e.lignes?.length) await base.lignes.bulkPut(e.lignes)
       })
+      journal.oublier(e, n)
     },
   }
 }
