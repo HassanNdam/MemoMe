@@ -1,3 +1,14 @@
-// Point d'entrée du cœur de MemoMe. Le sprint 1 y ajoute le modèle du domaine,
-// la lecture des montants, le classement, les totaux, les échéances et la fusion de synchro.
+// Point d'entrée du cœur de MemoMe : les règles, écrites une fois en TypeScript pur (ADR-0004).
+
+// Modèle du domaine
+export type * from './domaine/types.ts'
+export * from './domaine/constantes.ts'
+export * from './domaine/dates.ts'
+export { nouvelIdentifiant } from './domaine/identifiants.ts'
+export * from './domaine/corbeille.ts'
+export * from './domaine/notes.ts'
+export * from './domaine/categories.ts'
+export * from './domaine/budget.ts'
+
+// Montants
 export { TAUX_FCFA_PAR_EURO, fcfaEnEuros } from './montants/devise.ts'
