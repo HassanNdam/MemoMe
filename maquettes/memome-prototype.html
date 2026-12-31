@@ -14,6 +14,8 @@
   --encre: #1B1A17; --gris: #6B675F; --ligne: #E4E1DA; --ligne-forte: #CFCBC2;
   --fond: #F4F3EF; --surface: #FFFFFF; --surface-2: #F9F8F5;
   --succes: #2D7A4B; --succes-pale: #E3F2E8; --erreur: #B8382A; --erreur-pale: #FBE9E6; --info: #2F5E96; --info-pale: #E5EDF8;
+  --g0: #257de0; --g1: #f47230; --g2: #00b894; --g3: #f2a600; --g4: #ee7fac;
+  --argent: #0E7A5C; --argent-fonce: #0A634A; --sur-argent: #FFFFFF;
   --atelier: #1B1A17; --atelier-texte: #EDEBE6;
   --texte: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
   --titre: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif;
@@ -26,12 +28,16 @@
   --encre: #EDEBE6; --gris: #A39E94; --ligne: #2E2D29; --ligne-forte: #45433D;
   --fond: #121211; --surface: #1C1B19; --surface-2: #22211E;
   --succes: #6CC28D; --succes-pale: #17301F; --erreur: #F08A7C; --erreur-pale: #3A1D18; --info: #8DB4E8; --info-pale: #1B2939;
+  --g0: #338ced; --g1: #e76624; --g2: #00a888; --g3: #d28e05; --g4: #e24d8b;
+  --argent: #22B98A; --argent-fonce: #3CCB9D; --sur-argent: #06140F;
   --atelier: #050505; color-scheme: dark } }
 :root[data-theme="dark"] {
   --accent: #E9B824; --accent-fonce: #F2C743; --accent-pale: #35300F; --accent-texte: #F2CE5C; --sur-accent: #1B1A17;
   --encre: #EDEBE6; --gris: #A39E94; --ligne: #2E2D29; --ligne-forte: #45433D;
   --fond: #121211; --surface: #1C1B19; --surface-2: #22211E;
   --succes: #6CC28D; --succes-pale: #17301F; --erreur: #F08A7C; --erreur-pale: #3A1D18; --info: #8DB4E8; --info-pale: #1B2939;
+  --g0: #338ced; --g1: #e76624; --g2: #00a888; --g3: #d28e05; --g4: #e24d8b;
+  --argent: #22B98A; --argent-fonce: #3CCB9D; --sur-argent: #06140F;
   --atelier: #050505; color-scheme: dark }
 
 *, *::before, *::after { box-sizing: border-box }
@@ -73,6 +79,7 @@ html.sans-atelier .atelier { display: none }
 .btn:active { transform: translateY(1px) scale(.98) }
 .btn-p { background: var(--accent); color: var(--sur-accent) } .btn-p:hover { background: var(--accent-fonce) }
 .btn-r { background: var(--erreur); color: #fff }
+.btn-argent { background: var(--argent); color: var(--sur-argent) } .btn-argent:hover { background: var(--argent-fonce) }
 .btn-s { background: var(--surface); color: var(--encre); border-color: var(--ligne-forte) } .btn-s:hover { border-color: var(--encre) }
 .btn-t { color: var(--encre); padding: 0 12px } .btn-t:hover { background: var(--surface-2) }
 .btn-sm { height: 40px; font-size: 15px; padding: 0 16px }
@@ -120,6 +127,51 @@ button.rang:hover, .rang[role="link"]:hover { background: var(--surface-2) }
 .barre { height: 8px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--ligne); overflow: hidden }
 .barre i { display: block; height: 100%; background: var(--accent); border-radius: 99px }
 .barre.depasse i { background: var(--erreur) }
+.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+@container vp (min-width: 900px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
+.kpi { background: var(--surface); border-radius: 18px; padding: 16px 18px; display: grid; gap: 8px; align-content: start; cursor: pointer; min-width: 0; transition: box-shadow var(--t) }
+.kpi:hover { box-shadow: inset 0 0 0 1.5px var(--ligne-forte) }
+.kpi > span { color: var(--gris); font-size: 14.5px; font-weight: 500 }
+.kpi > b { font: 750 2.05rem/1.05 var(--titre); letter-spacing: -.02em }
+.kpi.rouge { background: var(--erreur-pale) } .kpi.rouge .jauge { --c: var(--erreur) }
+.kpi.vert { background: var(--succes-pale) } .kpi.vert .jauge { --c: var(--succes) }
+.kpi.bleu { background: var(--info-pale) } .kpi.bleu .jauge { --c: var(--info) } .kpi.bleu small { color: var(--info) }
+.segbar { display: flex; gap: 2px; height: 8px }
+.segbar i { display: block; height: 100%; border-radius: 99px; min-width: 8px }
+.s-afaire { background: var(--info) } .s-encours { background: var(--accent) } .s-fait { background: var(--succes) }
+.legende-kpi { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--gris); font-size: 13.5px }
+.legende-kpi span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap }
+.legende-kpi i { width: 8px; height: 8px; border-radius: 50% }
+.kpi small, .metre small { color: var(--gris); font-size: 13.5px; line-height: 1.35; display: flex; gap: 5px; align-items: flex-start; min-width: 0 }
+.kpi small svg, .metre small svg, .note-metre svg { width: 15px; height: 15px; flex: none; margin-top: 1px }
+.kpi small.neg, .metre small.neg { color: var(--erreur) }
+.kpi small.pos { color: var(--succes) }
+.jauge { --c: var(--accent); height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--c) 22%, transparent); overflow: hidden }
+.jauge i { display: block; height: 100%; background: var(--c); border-radius: 99px }
+.jauge.alerte { --c: var(--erreur) }
+.metre { padding: 12px 16px; display: grid; gap: 6px; background: var(--surface) }
+.metre-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-width: 0 }
+.metre-tete strong { font-weight: 600; font-size: 1rem; display: flex; align-items: center; gap: 8px; min-width: 0 }
+.metre-tete span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0 }
+.metre-tete b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap }
+.metre .lab { color: var(--gris); font-size: 13.5px }
+.note-metre { padding: 10px 16px; color: var(--gris); font-size: 14px; display: flex; gap: 6px; align-items: flex-start; background: var(--surface) }
+.ic-etat { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--gris); flex: none }
+.ic-etat svg { width: 18px; height: 18px }
+.ic-etat.neg { background: var(--erreur-pale); color: var(--erreur) }
+.tendance { padding: 16px 16px 10px }
+.tendance .plot { position: relative; height: 150px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; border-bottom: 1px solid var(--ligne); margin-top: 18px; padding-right: 96px }
+.col-m { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; outline-offset: 2px; cursor: default }
+.col-m i { display: block; width: min(24px, 60%); background: var(--ligne-forte); border-radius: 4px 4px 0 0; min-height: 2px }
+.col-m.courant i { background: var(--accent) }
+.col-m:hover i, .col-m:focus-visible i { filter: brightness(1.08) }
+.col-m .val { font: 600 13px/1 var(--texte); margin-bottom: 4px; white-space: nowrap }
+.col-m:hover::after, .col-m:focus-visible::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; translate: -50% 0; background: var(--encre); color: var(--fond); font: 600 13px/1.3 var(--texte); padding: 7px 10px; border-radius: 8px; white-space: nowrap; z-index: 5; pointer-events: none }
+.col-m:first-child:hover::after, .col-m:first-child:focus-visible::after { left: 0; translate: 0 0 }
+.col-m:last-child:hover::after, .col-m:last-child:focus-visible::after { left: auto; right: 0; translate: 0 0 }
+.tendance .ref { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--gris); z-index: 1; pointer-events: none }
+.tendance .ref span { position: absolute; right: 0; bottom: 3px; width: 92px; text-align: right; font-size: 12.5px; line-height: 1.2; color: var(--gris) }
+.tendance .axe { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); text-align: center; color: var(--gris); font-size: 13px; padding-top: 6px; padding-right: 96px }
 .chiffres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
 @container vp (min-width: 700px) { .chiffres { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
 .chiffre { background: var(--surface); border: 1px solid var(--ligne); border-radius: var(--r-l); padding: 14px 16px; display: grid; gap: 2px }
@@ -166,6 +218,8 @@ button.rang:hover, .rang[role="link"]:hover { background: var(--surface-2) }
 .titre-ecran h1 { font: 700 clamp(1.75rem, 4.4cqi, 2.3rem)/1.1 var(--titre); flex: 1 1 11ch; min-width: 0 }
 .titre-ecran .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
 .sous { color: var(--gris); font-size: 16px; margin-top: -14px }
+.titre-bloc { flex: 1 1 11ch; min-width: 0 }
+.titre-bloc p { color: var(--gris); font-size: 16px; margin-top: 4px }
 
 /* ---------- Écran « focus » ---------- */
 .focus { height: 100%; display: grid; grid-template-rows: auto 1fr auto; background: var(--surface) }
@@ -351,6 +405,7 @@ const SEED_LOCAL = null;
 
 /* ===== Icônes (trait 2 px, 24 x 24) ===== */
 const I = {
+  maison: '<path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1h-4.5v-6h-6v6H4.5a1 1 0 0 1-1-1z"/>',
   notes: '<path d="M6 3h9l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h6M8.5 13h7M8.5 17h5"/>',
   horloge: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   cible: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>',
@@ -400,8 +455,9 @@ function remplacerCats(l) {
   const a = CATS.find(c => c.id === 'argent'); if (a) a.vue = 'argent';
 }
 const GD = ['Logement & charges fixes', 'Vie courante', 'Sorties, voyages & plaisirs', 'Famille & entraide', 'Projets, papiers & imprévus'];
-const GD_C = ['#4A6FA5', '#6B8F71', '#C08552', '#A05C7B', '#7D7461'];
+const GD_C = ['var(--g0)', 'var(--g1)', 'var(--g2)', 'var(--g3)', 'var(--g4)'];   // palette catégorielle validée (skill dataviz), ordre fixe
 const GR = ['Salaire', 'Freelance', 'Aides & AVI', 'Tontines & remboursements', 'Exceptionnel'];
+const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const STATUTS = [['afaire', 'À faire'], ['encours', 'En cours'], ['fait', 'Fait']];
 const ETIQ = { afaire: ['À faire', 'cercle'], encours: ['En cours', 'demi'], fait: ['Fait', 'ok'] };
@@ -630,6 +686,7 @@ function capturer(txt) {
 }
 const etiquette = s => { const [nom, i] = ETIQ[s] || ETIQ.afaire; return `<span class="etat etat-${ETIQ[s] ? s : 'afaire'}">${ic(i)}${nom}</span>`; };
 const etiquetteNote = n => n.type === 'budget' ? '' : n.archive ? `<span class="etat etat-archive">${ic('boite')}Archive</span>` : etiquette(n.statut || 'afaire');
+function changerStatut(n, s) { if (s === 'fait' && n.statut !== 'fait') n.faitLe = auj(); if (s !== 'fait') delete n.faitLe; n.statut = s; toucher(n); }
 const progres = n => { const t = (n.liste || []).length; return t ? [(n.liste || []).filter(l => l.ok).length, t] : null; };
 function badgeEch(n, court) {
   if (!n.echeance) return '';
@@ -645,13 +702,13 @@ const extrait = n => esc((n.texte || '').split('\n').find(l => l.trim()) || (n.l
 const trierNotes = l => l.slice().sort((a, b) => (b.majT || 0) - (a.majT || 0) || a.titre.localeCompare(b.titre));
 
 /* ===== Coquille ===== */
-const NAV = [['accueil', 'Notes', 'notes'], ['echeances', 'Échéances', 'horloge'], ['cat-argent', 'Argent', 'euro'], ['chercher', 'Chercher', 'loupe']];
-const NAV_D = [['accueil', 'Notes', 'notes'], ['echeances', 'Échéances', 'horloge'], ['objectifs', 'Objectifs', 'cible'], ['cat-argent', 'Argent', 'euro'], ['chercher', 'Chercher', 'loupe']];
+const NAV = [['accueil', 'Accueil', 'maison'], ['echeances', 'Échéances', 'horloge'], ['cat-argent', 'Argent', 'euro'], ['chercher', 'Chercher', 'loupe']];
+const NAV_D = [['accueil', 'Accueil', 'maison'], ['echeances', 'Échéances', 'horloge'], ['objectifs', 'Objectifs', 'cible'], ['cat-argent', 'Argent', 'euro'], ['chercher', 'Chercher', 'loupe']];
 const coquille = (actif, html) => `<div class="coquille">
- <div class="barre-haut"><span class="logo">${LOGO}MemoMe</span><span class="esp"></span>
+ <div class="barre-haut"><button class="logo" data-a="go" data-v="accueil" aria-label="Accueil MemoMe">${LOGO}MemoMe</button><span class="esp"></span>
   <button class="btn-rond" data-a="go" data-v="objectifs" aria-label="Objectifs">${ic('cible')}</button>
   <button class="btn-rond" data-a="go" data-v="reglages" aria-label="Réglages">${ic('reglages')}</button></div>
- <aside class="lateral"><span class="logo">${LOGO}MemoMe</span>
+ <aside class="lateral"><button class="logo" data-a="go" data-v="accueil" aria-label="Accueil MemoMe">${LOGO}MemoMe</button>
   <nav>${NAV_D.map(([v, t, i]) => `<button class="${actif === v ? 'actif' : ''}" data-a="go" data-v="${v}">${ic(i)}${t}</button>`).join('')}</nav>
   <div class="cats"><h3>Catégories</h3>${CATS.filter(c => c.id !== 'argent').map(c => `<button class="${actif === 'cat-' + c.id ? 'actif' : ''}" data-a="go" data-v="cat-${c.id}"><span class="pastille" style="background:${c.c}"></span><span>${esc(c.nom)}</span><span class="nb">${deCat(c.id).length || ''}</span></button>`).join('')}<button class="ajout-cat" data-a="cat-nouvelle">${ic('plus')}<span>Nouvelle catégorie</span></button></div>
   <div class="bas"><nav><button class="${actif === 'reglages' ? 'actif' : ''}" data-a="go" data-v="reglages">${ic('reglages')}Réglages</button></nav></div>
@@ -665,34 +722,93 @@ const E = {};
 
 E.accueil = mini => {
   const toutes = notes();
-  const proches = toutes.filter(n => n.echeance && n.statut !== 'fait' && ecart(n.echeance) <= 14).sort((a, b) => a.echeance.localeCompare(b.echeance));
-  const recentes = trierNotes(toutes.filter(n => n.type === 'note' && !n.archive)).slice(0, 5);
-  const [y, m] = moisCourant(); const b = budgetDe(y); const t = totauxMois(moisCle(y, m));
+  const vivantes = toutes.filter(n => n.type === 'note' && !n.archive);
+  const recentes = trierNotes(vivantes).slice(0, 5);
+  const [y, m] = moisCourant(), k = moisCle(y, m), Mois = MOIS[m - 1][0].toUpperCase() + MOIS[m - 1].slice(1);
+  const b = budgetDe(y), t = totauxMois(k);
   const prevu = b ? b.cibles.reduce((s, v) => s + (+v || 0), 0) : 0;
+  const jour = new Date().getDate(), nbj = new Date(y, m, 0).getDate();
+  const rythme = t.d && jour < nbj ? t.d / jour * nbj : 0;
+  const enCours = vivantes.filter(n => n.statut === 'encours'), aFaire = vivantes.filter(n => (n.statut || 'afaire') === 'afaire');
+  const faits = vivantes.filter(n => n.statut === 'fait'), faitsMois = faits.filter(n => (n.faitLe || '').startsWith(k));
+  const parEch = (a, z) => a.echeance.localeCompare(z.echeance);
+  const retard = vivantes.filter(n => n.echeance && n.statut !== 'fait' && ecart(n.echeance) < 0).sort(parEch);
+  const semaine = vivantes.filter(n => n.echeance && n.statut !== 'fait' && ecart(n.echeance) >= 0 && ecart(n.echeance) <= 7).sort(parEch);
+  const objs = vivantes.filter(n => n.objectif), objFaits = objs.filter(n => n.statut === 'fait').length;
+  const cases = objs.reduce((a, n) => { for (const l of n.liste || []) { a[1]++; if (l.ok) a[0]++; } return a; }, [0, 0]);
+  const endormies = vivantes.filter(n => n.statut === 'encours' && n.majT && Date.now() - n.majT > 30 * 864e5);
+  let mises = 0, gains = 0;
+  for (const [kk, L] of Object.entries(D.mois)) if (kk.startsWith(y + '-')) for (const x of L) if (cle(x.l).startsWith('paris')) { if (x.k === 'd') mises += x.e; if (x.k === 'r') gains += x.e; }
+  const groupes = GD.map((g, i) => ({ g, i, v: t.gd[i], c: b ? +b.cibles[i] || 0 : 0 }));
+  const pire = groupes.filter(x => x.c && x.v > x.c).sort((a, z) => (z.v - z.c) - (a.v - a.c))[0];
+  const grosses = (D.mois[k] || []).filter(x => x.k === 'd').sort((a, z) => z.e - a.e).slice(0, 3);
+  const six = [];
+  for (let d = 5; d >= 0; d--) { const dt = new Date(y, m - 1 - d, 1), yy = dt.getFullYear(), mm = dt.getMonth() + 1, bb = budgetDe(yy); six.push({ y: yy, m: mm, d: totauxMois(moisCle(yy, mm)).d, p: bb ? bb.cibles.reduce((s, v) => s + (+v || 0), 0) : 0, courant: d === 0 }); }
+  const haut = Math.max(1, ...six.map(s => Math.max(s.d, s.p)));
   const vide = !toutes.some(n => (n.sources || []).length);   // les notes importées indiquent leurs sources
   const sansArchives = !vide && !toutes.some(n => n.archive);
   const importer = vide ? `<div class="import"><h2>Tes notes sont prêtes à être importées</h2><p>Ta capture Trello, ton fichier « Projets et notes pour appli » et ton Planning 2026 sont regroupés en 59 notes, sans doublons, rangées par catégorie. Ton budget 2026 vient avec.</p><div class="rangee-doc"><button class="btn btn-p" data-a="importer-direct">Importer mes 59 notes</button><button class="btn btn-t btn-sm" data-a="voir-import" data-v="notes">Voir le détail</button></div></div>`
     : sansArchives ? `<div class="import"><h2>Tes archives 2022 à 2026 sont prêtes</h2><p>Tes 5 notes de dépenses telles que tu les avais écrites, ta note « Projets et notes » et ton Planning 2026 d'origine, plus les budgets 2022 à 2025 classés (1 654 lignes). Tout va dans la catégorie Archives.</p><div class="rangee-doc"><button class="btn btn-p" data-a="importer-archives">Importer les archives</button></div></div>` : '';
+  const jauge = (v, c, alerte) => `<div class="jauge ${alerte ? 'alerte' : ''}"><i style="width:${c ? Math.min(100, 100 * v / c) : 0}%"></i></div>`;
+  const pl = (n, s, p) => n + ' ' + (n > 1 ? p : s);
+
+  const kpis = `<div class="kpis">
+   <div class="kpi ${prevu ? (t.d > prevu ? 'rouge' : 'vert') : ''}" role="link" tabindex="0" data-a="go" data-v="mois-${k}"><span>Dépensé en ${MOIS[m - 1]}</span><b>${eur(t.d)}</b>
+    ${prevu ? jauge(t.d, prevu, t.d > prevu) : ''}
+    <small class="${prevu && t.d > prevu ? 'neg' : prevu ? 'pos' : ''}">${prevu ? (t.d > prevu ? `${ic('alerte')}${eur(t.d - prevu)} de plus que prévu` : `${ic('ok')}Il reste ${eur(prevu - t.d)} sur ${eur(prevu)}`) : 'Aucun budget prévu ce mois-ci'}</small></div>
+   <div class="kpi" role="link" tabindex="0" data-a="go" data-v="echeances"><span>Projets en cours</span><b>${enCours.length}</b>
+    <div class="segbar" role="img" aria-label="${aFaire.length} à faire, ${enCours.length} en cours, ${faits.length} faits">${[['afaire', aFaire.length], ['encours', enCours.length], ['fait', faits.length]].filter(([, n]) => n).map(([s, n]) => `<i class="s-${s}" style="flex:${n}"></i>`).join('')}</div>
+    <div class="legende-kpi"><span><i class="s-afaire"></i>${aFaire.length} à faire</span><span><i class="s-encours"></i>${enCours.length} en cours</span><span><i class="s-fait"></i>${pl(faits.length, 'fait', 'faits')}${faitsMois.length ? `, dont ${faitsMois.length} ce mois-ci` : ''}</span></div></div>
+   <div class="kpi ${retard.length ? 'rouge' : 'vert'}" role="link" tabindex="0" data-a="go" data-v="echeances"><span>En retard</span><b>${retard.length}</b>
+    <small class="${retard.length ? 'neg' : 'pos'}">${retard.length ? `${ic('alerte')}${esc(retard[0].titre)}` : `${ic('ok')}Rien en retard`}</small></div>
+   <div class="kpi bleu" role="link" tabindex="0" data-a="go" data-v="objectifs"><span>Objectifs faits</span><b>${objFaits} sur ${objs.length}</b>
+    ${objs.length ? jauge(objFaits, objs.length) : ''}<small>${cases[0]} cases cochées sur ${cases[1]}</small></div>
+  </div>`;
+
+  const argent = `<section><div class="section-titre"><h2>Où part l'argent en ${MOIS[m - 1]}</h2><button class="lien" data-a="go" data-v="mois-${k}">Détail</button></div>
+   <div class="groupe">${groupes.map(x => { const plus = x.c && x.v > x.c;
+     return `<div class="metre"><div class="metre-tete"><strong><span class="pastille" style="background:${GD_C[x.i]}"></span>${x.g}</strong><b>${eur(x.v)}</b></div>
+      ${x.c ? jauge(x.v, x.c, plus) : jauge(x.v, t.d || 1)}
+      <small class="${plus ? 'neg' : ''}">${x.c ? (plus ? `${ic('alerte')}${eur(x.v - x.c)} au-dessus des ${eur(x.c)} prévus` : `sur ${eur(x.c)} prévus`) : `${t.d ? Math.round(100 * x.v / t.d) : 0} % des dépenses`}</small></div>`; }).join('')}
+    ${rythme ? `<p class="note-metre">${ic('horloge')}À ce rythme : ${eur(rythme)} à la fin de ${MOIS[m - 1]}${prevu ? `, pour ${eur(prevu)} prévus` : ''}.</p>` : ''}
+    ${grosses.length ? `<div class="metre"><span class="lab">Plus grosses dépenses du mois</span>${grosses.map(x => `<div class="metre-tete"><span>${esc(x.l)}</span><b>${eur(x.e, true)}</b></div>`).join('')}</div>` : ''}
+   </div></section>`;
+
+  const decider = [
+    ...retard.slice(0, 3).map(n => `<button class="rang" data-a="ouvrir" data-v="${esc(n.id)}"><span class="ic-etat neg">${ic('alerte')}</span><span class="txt"><strong>${esc(n.titre)}</strong><small>En retard de ${pl(-ecart(n.echeance), 'jour', 'jours')} · ${esc(CAT(n.cat).nom)}</small></span>${ic('chevD')}</button>`),
+    ...semaine.slice(0, 3).map(n => `<button class="rang" data-a="ouvrir" data-v="${esc(n.id)}"><span class="ic-etat">${ic('horloge')}</span><span class="txt"><strong>${esc(n.titre)}</strong><small>${ecart(n.echeance) === 0 ? 'Aujourd\'hui' : ecart(n.echeance) === 1 ? 'Demain' : `Dans ${ecart(n.echeance)} jours`} · ${esc(CAT(n.cat).nom)}</small></span>${ic('chevD')}</button>`),
+    pire ? `<button class="rang" data-a="go" data-v="mois-${k}"><span class="ic-etat neg">${ic('euro')}</span><span class="txt"><strong>${pire.g} : ${eur(pire.v)} pour ${eur(pire.c)} prévus</strong><small>Le groupe qui dépasse le plus en ${MOIS[m - 1]}</small></span>${ic('chevD')}</button>` : '',
+    mises > gains ? `<button class="rang" data-a="chercher" data-v="paris"><span class="ic-etat neg">${ic('euro')}</span><span class="txt"><strong>Paris sportifs ${y} : ${eur(mises - gains)} perdus</strong><small>${eur(mises)} misés, ${eur(gains)} gagnés</small></span>${ic('chevD')}</button>` : '',
+    ...endormies.slice(0, 2).map(n => `<button class="rang" data-a="ouvrir" data-v="${esc(n.id)}"><span class="ic-etat">${ic('demi')}</span><span class="txt"><strong>${esc(n.titre)}</strong><small>En cours, pas modifié depuis ${pl(Math.round((Date.now() - n.majT) / 864e5), 'jour', 'jours')}</small></span>${ic('chevD')}</button>`),
+  ].filter(Boolean);
+
+  const tendance = `<section><div class="section-titre"><h2>Dépenses des 6 derniers mois</h2><button class="lien" data-a="go" data-v="budget-${y}">Mois par mois</button></div>
+   <div class="carte tendance"><div class="plot">
+    ${six.some(s => s.p) ? (() => { const p = six[5].p || six.find(s => s.p).p; return `<div class="ref" style="bottom:${100 * p / haut}%"><span>Prévu ${eur(p)}</span></div>`; })() : ''}
+    ${six.map(s => { const lib = `${MOIS[s.m - 1]} ${s.y} : ${eur(s.d)} dépensés${s.p ? `, ${eur(s.p)} prévus` : ''}`;
+      return `<div class="col-m ${s.courant ? 'courant' : ''}" tabindex="0" data-tip="${lib}" aria-label="${lib}"><span class="val">${s.courant ? eur(s.d) : ''}</span><i style="height:${100 * s.d / haut}%"></i></div>`; }).join('')}
+   </div><div class="axe">${six.map(s => `<span>${MOIS_C[s.m - 1]}</span>`).join('')}</div></div></section>`;
+
   return coquille('accueil', `
-  <div class="titre-ecran"><h1>Mes notes</h1><div class="actions"><button class="btn btn-s btn-sm" data-a="depense">${ic('euro')}Dépense</button><button class="btn btn-p btn-sm" data-a="nouvelle" data-v="notes">${ic('plus')}Nouvelle note</button></div></div>
+  <div class="titre-ecran"><div class="titre-bloc"><h1>Aujourd'hui</h1><p>${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div><div class="actions"><button class="btn btn-argent btn-sm" data-a="depense">${ic('euro')}Dépense</button><button class="btn btn-p btn-sm" data-a="nouvelle" data-v="notes">${ic('plus')}Nouvelle note</button></div></div>
   ${importer}
   <div class="capture"><textarea id="capture" rows="1" placeholder="Noter quelque chose…" aria-label="Noter quelque chose" enterkeyhint="done">${esc(S.brouillons.capture || '')}</textarea>
    <small>Entrée pour enregistrer. #famille pour la catégorie, @15/01 pour l'échéance.</small></div>
+  ${kpis}
   <div class="accueil-grille">
+   <div>${argent}</div>
    <div>
-    <section><div class="section-titre"><h2>Catégories</h2></div>
-     <div class="groupe">${CATS.map(c => `<button class="rang" data-a="go" data-v="cat-${c.id}"><span class="pastille" style="background:${c.c}"></span><span class="txt"><strong>${esc(c.nom)}</strong></span><span class="nb">${deCat(c.id).length}</span>${ic('chevD')}</button>`).join('')}<button class="rang ajout" data-a="cat-nouvelle">${ic('plus')}<span class="txt"><strong>Nouvelle catégorie</strong></span></button></div></section>
-    <section><div class="groupe">
-     <button class="rang" data-a="go" data-v="objectifs">${ic('cible')}<span class="txt"><strong>Objectifs</strong><small>${toutes.filter(n => n.objectif && n.statut !== 'fait').length} en cours</small></span>${ic('chevD')}</button>
-     <button class="rang" data-a="go" data-v="mois-${moisCle(y, m)}">${ic('euro')}<span class="txt"><strong>Budget de ${MOIS[m - 1]}</strong><small>${eur(t.d)} dépensés${prevu ? ' sur ' + eur(prevu) + ' prévus' : ''}</small></span>${ic('chevD')}</button>
-    </div></section>
+    <section><div class="section-titre"><h2>À décider</h2><button class="lien" data-a="go" data-v="echeances">Échéances</button></div>
+     <div class="groupe">${decider.join('') || `<p class="vide">Rien à décider aujourd'hui.</p>`}</div></section>
+    ${faitsMois.length ? `<section><div class="section-titre"><h2>Terminés en ${MOIS[m - 1]}</h2><span style="color:var(--gris)">${faitsMois.length}</span></div><div class="groupe">${faitsMois.slice(0, 5).map(n => rangNote(n)).join('')}</div></section>` : ''}
+    ${tendance}
    </div>
-   <div>
-    <section><div class="section-titre"><h2>Bientôt</h2><button class="lien" data-a="go" data-v="echeances">Tout voir</button></div>
-     ${proches.length ? `<div class="groupe">${proches.slice(0, 6).map(n => rangNote(n, true)).join('')}</div>` : `<div class="groupe"><p class="vide">Rien à rendre dans les 14 jours.</p></div>`}</section>
-    <section><div class="section-titre"><h2>Modifiées récemment</h2></div>
-     ${recentes.length ? `<div class="groupe">${recentes.map(n => rangNote(n)).join('')}</div>` : `<div class="groupe"><p class="vide">Aucune note pour l'instant.</p></div>`}</section>
-   </div>
+  </div>
+  <div class="accueil-grille">
+   <section><div class="section-titre"><h2>Catégories</h2></div>
+    <div class="groupe">${CATS.map(c => `<button class="rang" data-a="go" data-v="cat-${c.id}"><span class="pastille" style="background:${c.c}"></span><span class="txt"><strong>${esc(c.nom)}</strong></span><span class="nb">${deCat(c.id).length}</span>${ic('chevD')}</button>`).join('')}<button class="rang ajout" data-a="cat-nouvelle">${ic('plus')}<span class="txt"><strong>Nouvelle catégorie</strong></span></button></div></section>
+   <section><div class="section-titre"><h2>Modifiées récemment</h2></div>
+    ${recentes.length ? `<div class="groupe">${recentes.map(n => rangNote(n)).join('')}</div>` : `<div class="groupe"><p class="vide">Aucune note pour l'instant.</p></div>`}</section>
   </div>
   ${etatHTML()}`);
 };
@@ -713,14 +829,14 @@ E.categorie = (mini, id) => {
   } else {
     const tri = id === 'archives' ? l.slice().sort((a, b) => b.titre.localeCompare(a.titre)) : trierNotes(l);
     const sel = D.notes[S.sel[id]] && D.notes[S.sel[id]].cat === id && D.notes[S.sel[id]].type === 'note' ? D.notes[S.sel[id]] : tri.find(n => n.type === 'note');
-    corps = l.length ? `<div class="split"><div class="groupe">${tri.map(n => `<button class="rang ${sel && sel.id === n.id ? 'choisi' : ''}" data-a="ouvrir" data-v="${esc(n.id)}"><span class="txt"><strong>${esc(n.titre || 'Sans titre')}</strong><small>${fmtDate(n.maj || n.cree)}${extrait(n) ? ' · ' + extrait(n) : ''}</small></span>${n.echeance && n.statut !== 'fait' ? badgeEch(n, true) : ''}${etiquetteNote(n)}</button>`).join('')}</div>
+    corps = l.length ? `<div class="split"><div class="groupe">${tri.map(n => `<button class="rang ${sel && sel.id === n.id ? 'choisi' : ''}" data-a="ouvrir" data-v="${esc(n.id)}"><span class="txt"><strong>${esc(n.titre || 'Sans titre')}</strong><small>${n.echeance && n.statut !== 'fait' && ecart(n.echeance) > 7 ? 'Pour le ' + fmtDate(n.echeance) : fmtDate(n.maj || n.cree)}${extrait(n) ? ' · ' + extrait(n) : ''}</small></span>${n.echeance && n.statut !== 'fait' && ecart(n.echeance) <= 7 ? badgeEch(n, true) : ''}${id === 'archives' ? '' : etiquetteNote(n)}</button>`).join('')}</div>
      <div class="panneau">${sel && !mini ? editeur(sel, true) : ''}</div></div>` : `<div class="groupe"><p class="vide">Aucune note. Ajoute la première avec « Nouvelle ».</p></div>`;
   }
   return coquille('cat-' + id, tete + corps);
 };
 const carteNote = n => `<div class="carte-note ${n.statut === 'fait' ? 'fait' : ''}" role="link" tabindex="0" draggable="true" data-a="ouvrir" data-v="${esc(n.id)}" data-id="${esc(n.id)}">
   <strong>${n.objectif ? '★ ' : ''}${esc(n.titre || 'Sans titre')}</strong>${extrait(n) ? `<p>${extrait(n)}</p>` : ''}
-  ${(n.echeance || progres(n)) ? `<div class="meta">${badgeEch(n, true)}${badgeCases(n)}</div>` : ''}</div>`;
+  <div class="meta">${etiquetteNote(n)}${badgeEch(n, true)}${badgeCases(n)}</div></div>`;
 
 function editeur(n, panneau) {
   const c = CAT(n.cat);
@@ -806,7 +922,7 @@ E.argent = mini => {
     const t = totauxAnnee(b.annee);
     return `<div class="carte budget-carte" role="link" tabindex="0" data-a="go" data-v="budget-${b.annee}"><h3>${esc(b.titre)}</h3><div class="ligne-chiffres"><span>Entrées <b>${eur(t.r)}</b></span><span>Dépenses <b>${eur(t.d)}</b></span><span>Épargne <b>${eur(t.s)}</b></span></div></div>`;
   };
-  return coquille('cat-argent', `<div class="titre-ecran"><span class="pastille" style="background:${CAT('argent').c};width:14px;height:14px"></span><h1>Argent</h1><div class="actions"><button class="btn btn-p btn-sm" data-a="go" data-v="mois-${moisCle(y, m)}">${ic('plus')}Ajouter une dépense</button></div></div>
+  return coquille('cat-argent', `<div class="titre-ecran"><span class="pastille" style="background:${CAT('argent').c};width:14px;height:14px"></span><h1>Argent</h1><div class="actions"><button class="btn btn-argent btn-sm" data-a="go" data-v="mois-${moisCle(y, m)}">${ic('plus')}Ajouter une dépense</button></div></div>
    <p class="sous">Touche « Ajouter une dépense » et écris comme dans tes notes : Courses:45 ou Zizou:25k. C'est converti et classé tout seul.</p>
    <section><div class="section-titre"><h2>Budgets</h2></div><div style="display:grid;gap:10px">${bs.map(carte).join('') || `<div class="groupe"><p class="vide">Aucun budget.</p></div>`}
     ${budgetDe(y) ? '' : `<div><button class="btn btn-s btn-sm" data-a="creer-budget" data-v="${y}">${ic('plus')}Créer le budget ${y}</button></div>`}</div></section>
@@ -827,8 +943,8 @@ E.budget = (mini, annee) => {
     <div class="groupe">${GD.map((g, i) => { const moy = t.gd[i] / nbm, c = +b.cibles[i] || 0, r = c ? moy / c : 0;
       if (!c) { const part = t.d ? t.gd[i] / t.d : 0; return `<div class="grp-ligne"><strong><span class="pastille" style="background:${GD_C[i]}"></span>${g}</strong><span><b>${eur(moy)}</b> · ${Math.round(part * 100)} %</span><div class="barre"><i style="width:${part * 100}%;background:${GD_C[i]}"></i></div></div>`; }
       return `<div class="grp-ligne"><strong><span class="pastille" style="background:${GD_C[i]}"></span>${g}</strong><span><b>${eur(moy)}</b> / ${eur(c)}</span><div class="barre ${r > 1 ? 'depasse' : ''}"><i style="width:${Math.min(100, r * 100)}%;background:${r > 1 ? '' : GD_C[i]}"></i></div></div>`; }).join('')}
-     <div class="grp-ligne"><strong>Total</strong><span><b>${eur(t.d / nbm)}</b> / ${eur(prevu)}</span></div></div>
-    <p class="sous" style="margin-top:8px">Moyenne sur ${t.avec || 0} mois notés. Budget par mois : ${eur(prevu)} de dépenses et ${eur(b.epargne)} d'épargne.</p></section>
+     <div class="grp-ligne"><strong>Total</strong><span><b>${eur(t.d / nbm)}</b>${prevu ? ' / ' + eur(prevu) : ' par mois'}</span></div></div>
+    <p class="sous" style="margin-top:8px">Moyenne sur ${t.avec || 0} mois notés. ${prevu ? `Budget par mois : ${eur(prevu)} de dépenses et ${eur(b.epargne)} d'épargne.` : 'Pas de budget prévu cette année-là : le pourcentage dit la part de chaque groupe dans les dépenses.'}</p></section>
    <section><div class="section-titre"><h2>Mois par mois</h2></div><div class="groupe">${t.mois.map((tm, i) => `<button class="mois-ligne ${y === cy && i + 1 === cm ? 'courant' : ''} ${tm.n ? '' : 'vide-m'}" data-a="go" data-v="mois-${moisCle(y, i + 1)}"><strong>${MOIS[i]}</strong><span class="d">${tm.n ? eur(tm.d) + ' dépensés' : 'Rien de noté'}</span><span class="r ${tm.reste < 0 ? 'neg' : ''}">${tm.n ? (tm.reste < 0 ? '' : '+') + eur(tm.reste) : ''}</span></button>`).join('')}</div></section>`);
 };
 
@@ -904,11 +1020,11 @@ E.connexion = () => `<div class="focus"><div class="focus-entete"><span class="l
 
 E.charte = () => `<div class="doc"><h1>Charte de l'interface</h1>
  <p>Sobre comme une appli de notes : fond papier, encre presque noire, un jaune surligneur pour l'action principale. Police du système (San Francisco sur iPhone, Segoe UI sur Windows) : rapide, lisible, rien à charger.</p>
- <section><h2>Couleurs</h2><div class="palette">${[['Surligneur', '#F2C230', 'bouton principal'], ['Encre', '#1B1A17', 'texte'], ['Papier', '#F4F3EF', 'fond'], ['Surface', '#FFFFFF', 'cartes'], ['Gris', '#6B675F', 'texte secondaire'], ['Trait', '#E4E1DA', 'séparateurs'], ['Retard', '#B8382A', 'toujours avec une icône'], ['Fait', '#2D7A4B', 'toujours avec une icône']].map(([n, h, u]) => `<div class="nuance"><i style="background:${h}"></i><div><b>${n}</b><code>${h}</code><span style="color:var(--gris)">${u}</span></div></div>`).join('')}</div></section>
+ <section><h2>Couleurs</h2><div class="palette">${[['Surligneur', '#F2C230', 'bouton principal'], ['Argent', '#0E7A5C', 'bouton Dépense'], ['Encre', '#1B1A17', 'texte'], ['Papier', '#F4F3EF', 'fond'], ['Surface', '#FFFFFF', 'cartes'], ['Gris', '#6B675F', 'texte secondaire'], ['Trait', '#E4E1DA', 'séparateurs'], ['Retard', '#B8382A', 'toujours avec une icône'], ['Fait', '#2D7A4B', 'toujours avec une icône']].map(([n, h, u]) => `<div class="nuance"><i style="background:${h}"></i><div><b>${n}</b><code>${h}</code><span style="color:var(--gris)">${u}</span></div></div>`).join('')}</div></section>
  <section><h2>Catégories</h2><div class="rangee-doc">${CATS.map(c => `<span class="puce"><span class="pastille" style="background:${c.c}"></span>${esc(c.nom)}</span>`).join('')}</div></section>
  <section><h2>Groupes de dépenses</h2><div class="rangee-doc">${GD.map((g, i) => `<span class="puce"><span class="pastille" style="background:${GD_C[i]}"></span>${g}</span>`).join('')}</div></section>
  <section><h2>Texte</h2><div class="carte" style="display:grid;gap:10px"><h1 style="font:700 2.3rem/1.1 var(--titre)">Titre d'écran, 37 px</h1><h2 style="margin:0">Titre de section, 20 px</h2><p>Texte de note, 18 px. Une phrase courte, au présent.</p><p style="color:var(--gris);font-size:14.5px">Texte secondaire, 14,5 px : dates, catégories.</p></div></section>
- <section><h2>Boutons</h2><div class="rangee-doc"><button class="btn btn-p">Importer mes notes</button><button class="btn btn-s">Copier une sauvegarde</button><button class="btn btn-t">Fermer</button><button class="btn btn-r">Tout effacer</button></div></section>
+ <section><h2>Boutons</h2><div class="rangee-doc"><button class="btn btn-p">Importer mes notes</button><button class="btn btn-argent">Dépense</button><button class="btn btn-s">Copier une sauvegarde</button><button class="btn btn-t">Fermer</button><button class="btn btn-r">Tout effacer</button></div></section>
  <section><h2>Repères</h2><div class="rangee-doc"><span class="puce retard">${ic('alerte')}En retard · 15 janv.</span><span class="puce bientot">${ic('horloge')}Dans 3 jours</span><span class="puce">${ic('calendrier')}30 sept. 2027</span><span class="puce fait">${ic('cases')}4 sur 4</span><span class="puce">${ic('cases')}1 sur 3</span></div></section>
  <section><h2>Règles</h2><ul class="regles-liste">${['Une action principale par écran, en jaune surligneur.', 'Aucun surtitre en capitales, aucune icône décorative : les icônes servent à naviguer ou à signaler.', 'Le rouge et le vert vont toujours avec une icône (retard, fait).', 'Texte de note à 18 px, zones à toucher de 44 px au moins.', 'Tout s\'enregistre seul pendant la frappe : pas de bouton Enregistrer.', 'Les montants se tapent comme dans les notes : « Courses:45 », « Zizou:25k ».'].map(t => `<li>${t}</li>`).join('')}</ul></section></div>`;
 
@@ -1015,7 +1131,8 @@ document.addEventListener('click', e => {
   if (a === 'ouvrir') ouvrirNote(v);
   if (a === 'nouvelle') { const n = noteNeuve(v || 'notes'); n.neuve = true; S.focus = '#titre-note'; S.sel[n.cat] = n.id;
     if (ecran === 'cat-' + n.cat && (S.vues[n.cat] || CAT(n.cat).vue) === 'liste' && largeur() >= 900) monter(true); else aller('note-' + n.id); }
-  if (a === 'statut') { const n = noteActive(el); if (n) { n.statut = v; toucher(n); monter(true); } }
+  if (a === 'statut') { const n = noteActive(el); if (n) { changerStatut(n, v); monter(true); } }
+  if (a === 'chercher') { S.q = v; aller('chercher'); }
   if (a === 'objectif') { const n = noteActive(el); if (n) { n.objectif = !n.objectif; toucher(n); monter(true); } }
   if (a === 'supl') { const n = noteActive(el); if (n) { n.liste.splice(+v, 1); toucher(n); monter(true); } }
   if (a === 'suppr') { const n = noteActive(el); if (n) { S.modale = { titre: 'Supprimer cette note ?', texte: `« ${n.titre || 'Sans titre'} » sera supprimée de tous tes appareils. Ce n'est pas réversible.`, ok: 'Supprimer', action: 'suppr:' + n.id }; monter(true); } }
@@ -1049,7 +1166,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   const t = e.target;
-  if ((e.key === 'Enter' || e.key === ' ') && t.matches('.ecran-carte, .carte-note, .budget-carte') && t === document.activeElement && !t.matches('input, textarea')) { e.preventDefault(); t.click(); return; }
+  if ((e.key === 'Enter' || e.key === ' ') && t.matches('.ecran-carte, .carte-note, .budget-carte, .kpi') && t === document.activeElement && !t.matches('input, textarea')) { e.preventDefault(); t.click(); return; }
   if (e.key === 'Escape' && (S.modale || S.catEdit)) { S.modale = null; S.catEdit = null; monter(true); return; }
   if (e.key === 'Enter' && t.id === 'cat-nom') { e.preventDefault(); enregistrerCat(); return; }
   if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
@@ -1099,7 +1216,7 @@ document.addEventListener('change', e => {
 document.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('.carte-note'); if (c) { e.dataTransfer.setData('text/plain', c.dataset.id); e.dataTransfer.effectAllowed = 'move'; } });
 document.addEventListener('dragover', e => { const col = e.target.closest && e.target.closest('.colonne'); if (col) { e.preventDefault(); scene.querySelectorAll('.colonne.survol').forEach(c => c !== col && c.classList.remove('survol')); col.classList.add('survol'); } });
 document.addEventListener('dragleave', e => { const col = e.target.closest && e.target.closest('.colonne'); if (col && !col.contains(e.relatedTarget)) col.classList.remove('survol'); });
-document.addEventListener('drop', e => { const col = e.target.closest && e.target.closest('.colonne'); if (!col) return; e.preventDefault(); const n = D.notes[e.dataTransfer.getData('text/plain')]; if (n && n.statut !== col.dataset.statut) { n.statut = col.dataset.statut; toucher(n); } monter(true); });
+document.addEventListener('drop', e => { const col = e.target.closest && e.target.closest('.colonne'); if (!col) return; e.preventDefault(); const n = D.notes[e.dataTransfer.getData('text/plain')]; if (n && n.statut !== col.dataset.statut) changerStatut(n, col.dataset.statut); monter(true); });
 
 choix.addEventListener('change', () => aller(choix.value));
 addEventListener('hashchange', () => { S.ligne = null; monter(); });
