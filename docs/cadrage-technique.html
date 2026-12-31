@@ -213,7 +213,7 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 3h14l8 8v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#F2C230"/><path d="M20 3v6a2 2 0 0 0 2 2h6" fill="#D9A514"/><path d="M9 16h12M9 21h8" stroke="#1B1A17" stroke-width="2.4" stroke-linecap="round"/></svg>
       <span class="mot">MemoMe</span>
       <span class="sep" aria-hidden="true"></span>
-      <span class="meta">Cadrage technique de la version hébergée · version 0.5 · validé le 31 décembre 2026, puis archives, étiquettes et tableau de bord ajoutés, et socle du sprint 0 reporté le même jour</span>
+      <span class="meta">Cadrage technique de la version hébergée · version 0.6 · validé le 31 décembre 2026, complété le même jour : archives, étiquettes, tableau de bord, socle du sprint 0, procédure IONOS mise en attente</span>
     </div>
     <div style="display:grid;gap:16px">
       <h1>Une appli installable sur ton IONOS, puis sur l'App Store avec le même code</h1>
@@ -843,7 +843,6 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
       ["s0-6", "Pipeline ci.yml au vert", "lint, tests et build du web, du cœur et de l’API ; ne met rien en ligne", 1],
       ["s0-7", "Tourner en local", "Laragon : base MySQL, Mailpit, adresse memome.localhost ; données d’exemple avec les premières tables (S3)", 0.5],
       ["s0-8", "Paquet de mise en ligne", "script qui compile et rassemble l’appli, page de maintenance 503, notice", 1],
-      ["s0-9", "Procédure IONOS, avec toi", "php -v en SSH, base, sous-domaine, .env, cron, retour arrière", 0.5],
       ["s0-10", "Documentation", "README, fiches ADR 01 à 10, procédure de mise en ligne", 0.5]
     ]},
     { id: "s1", num: "Sprint 1", titre: "Le cœur", but: "Toutes les règles de MemoMe écrites une fois, en TypeScript pur, et testées.", livrable: "Le paquet packages/core, qui retrouve au centime les totaux de tes 5 ans de dépenses.", depend: "Sprint 0.", taches: [
@@ -906,6 +905,7 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
       ["s7-2", "Audit d’accessibilité", "axe et test manuel", 0.5],
       ["s7-3", "Performance", "ouverture en moins d’une seconde une fois installée, saisie instantanée", 0.5],
       ["s7-4", "Surveillance", "Sentry, UptimeRobot, contrôle des sauvegardes", 0.5],
+      ["s0-9", "Procédure IONOS, avec toi", "mise en attente le 31/12/2026, à faire avant la bascule : php -v en SSH, base, sous-domaine, .env, cron, retour arrière", 0.5],
       ["s7-5", "Bascule depuis le prototype", "après ta mise en ligne : dernier export, import, vérification des totaux", 0.5],
       ["s7-6", "Version 1.0.0", "journal des changements, tag, paquet prêt ; tu la mets en ligne", 0.5]
     ]},
