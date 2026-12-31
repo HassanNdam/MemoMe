@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest'
+import { lireNoteDeDepenses } from './note-de-depenses.ts'
+
+const NOTE = `Dépenses 2027 :
+_______________
+
+Janvier :
+
+Entrée :
+‎————
+‎Salaire:1800€
+Freelance:300€
+
+‎T:2100€
+
+‎Dépenses :
+‎---------------
+Courses:120€
+Taxi:10k
+Cursor:
+
+Factures:
+Loyer:550€
+
+Savings:
+Livret:200€
+
+Help (aides) :
+Famille:50k
+
+sT:1800€
+
+February:
+Dépenses Cameroun :
+Marché:5k
+Total : 7,62€`
+
+describe('lireNoteDeDepenses', () => {
+  const lecture = lireNoteDeDepenses(NOTE)
+
+  it('lit les lignes avec leur rubrique et leur mois', () => {
+    expect(lecture.lignes.map((l) => [l.libelle, l.centimes, l.rubrique, l.mois] as const)).toEqual(
+      [
+        ['Salaire', 180000, 'entree', 1],
+        ['Freelance', 30000, 'entree', 1],
+        ['Courses', 12000, 'depense', 1],
+        ['Taxi', 1524, 'depense', 1],
+        ['Loyer', 55000, 'depense', 1],
+        ['Livret', 20000, 'epargne', 1],
+        ['Famille', 7622, 'depense', 1],
+        ['Marché', 762, 'depense', 2],
+      ],
+    )
+  })
+
+  it('ignore les totaux déjà calculés', () => {
+    expect(lecture.totauxIgnores.map((t) => t.texte)).toEqual([
+      'T:2100€',
+      'sT:1800€',
+      'Total : 7,62€',
+    ])
+  })
+
+  it('garde les lignes non comprises avec leur numéro', () => {
+    expect(lecture.nonComprises).toEqual([{ numero: 17, texte: 'Cursor:' }])
+  })
+
+  it('remet la rubrique à zéro à chaque nouveau mois', () => {
+    const l = lireNoteDeDepenses('Mars 2027\nPain:2€\n(APRIL)\nSavings :\nPEL:10€\nMai\nLait:1€')
+    expect(l.lignes.map((x) => [x.libelle, x.rubrique, x.mois])).toEqual([
+      ['Pain', null, 3],
+      ['PEL', 'epargne', 4],
+      ['Lait', null, 5],
+    ])
+  })
+
+  it('lit un mois collé sans titre ni rubrique', () => {
+    const l = lireNoteDeDepenses('Courses:45\r\nTaxi:25k\r\n')
+    expect(l.lignes).toHaveLength(2)
+    expect(l.lignes[1]).toMatchObject({ numero: 2, fcfa: 25_000, rubrique: null, mois: null })
+  })
+})

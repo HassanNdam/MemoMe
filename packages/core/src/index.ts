@@ -11,4 +11,7 @@ export * from './domaine/categories.ts'
 export * from './domaine/budget.ts'
 
 // Montants
-export { TAUX_FCFA_PAR_EURO, fcfaEnEuros } from './montants/devise.ts'
+export * from './montants/devise.ts'
+export * from './montants/lecture.ts'
+export * from './montants/note-de-depenses.ts'
+export * from './montants/format.ts'
