@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>MemoMe</title>
+<meta name="claude:search" content="Appli de notes personnelle, aussi simple que des notes de téléphone : catégories, notes avec échéance et liste de cases à cocher, tableau de cartes façon Trello pour les projets. On y suit aussi un budget par année et par mois en tapant ses dépenses comme dans une note (« Courses:45 »). Interface sobre, claire ou sombre, sur mobile et sur ordinateur.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 3h14l8 8v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z' fill='%23F2C230'/%3E%3Cpath d='M20 3v6a2 2 0 0 0 2 2h6' fill='%23D9A514'/%3E%3Cpath d='M9 16h12M9 21h8' stroke='%231B1A17' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+/* MemoMe : prototype qui fonctionne (un seul fichier).
+   Barre « atelier » (écran, thème, appareil) au-dessus d'un cadre .vp, masquable dans les réglages.
+   .vp est un conteneur CSS : les @container basculent mobile (onglets en bas) / ordinateur (menu latéral). */
+:root {
+  --accent: #F2C230; --accent-fonce: #E2AE12; --accent-pale: #FBF0CC; --accent-texte: #7A5800; --sur-accent: #1B1A17;
+  --encre: #1B1A17; --gris: #6B675F; --ligne: #E4E1DA; --ligne-forte: #CFCBC2;
+  --fond: #F4F3EF; --surface: #FFFFFF; --surface-2: #F9F8F5;
+  --succes: #2D7A4B; --succes-pale: #E3F2E8; --erreur: #B8382A; --erreur-pale: #FBE9E6; --info: #2F5E96; --info-pale: #E5EDF8;
+  --atelier: #1B1A17; --atelier-texte: #EDEBE6;
+  --texte: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  --titre: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif;
+  --r-m: 12px; --r-l: 16px;
+  --t: 160ms cubic-bezier(.2,.7,.3,1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --accent: #E9B824; --accent-fonce: #F2C743; --accent-pale: #35300F; --accent-texte: #F2CE5C; --sur-accent: #1B1A17;
+  --encre: #EDEBE6; --gris: #A39E94; --ligne: #2E2D29; --ligne-forte: #45433D;
+  --fond: #121211; --surface: #1C1B19; --surface-2: #22211E;
+  --succes: #6CC28D; --succes-pale: #17301F; --erreur: #F08A7C; --erreur-pale: #3A1D18; --info: #8DB4E8; --info-pale: #1B2939;
+  --atelier: #050505; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --accent: #E9B824; --accent-fonce: #F2C743; --accent-pale: #35300F; --accent-texte: #F2CE5C; --sur-accent: #1B1A17;
+  --encre: #EDEBE6; --gris: #A39E94; --ligne: #2E2D29; --ligne-forte: #45433D;
+  --fond: #121211; --surface: #1C1B19; --surface-2: #22211E;
+  --succes: #6CC28D; --succes-pale: #17301F; --erreur: #F08A7C; --erreur-pale: #3A1D18; --info: #8DB4E8; --info-pale: #1B2939;
+  --atelier: #050505; color-scheme: dark }
+
+*, *::before, *::after { box-sizing: border-box }
+html, body { height: 100%; margin: 0; padding: 0 }
+body { background: var(--fond); color: var(--encre); font: 400 1.125rem/1.5 var(--texte); overflow: hidden; -webkit-font-smoothing: antialiased }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--atelier) }
+html.sans-atelier body::before { background: var(--fond) }
+button, input, textarea, select { font: inherit; color: inherit }
+button { background: none; border: 0; cursor: pointer; padding: 0 }
+h1, h2, h3 { font-family: var(--titre); margin: 0; text-wrap: balance; letter-spacing: -.015em }
+p { margin: 0 }
+:focus-visible { outline: 3px solid var(--accent-texte); outline-offset: 2px; border-radius: 6px }
+
+/* ---------- Atelier ---------- */
+.racine { height: 100%; display: flex; flex-direction: column }
+.atelier { background: var(--atelier); color: var(--atelier-texte); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+html.sans-atelier .atelier { display: none }
+.atelier .marque { font: 600 15px/1 var(--titre); display: flex; align-items: center; gap: 8px }
+.atelier .marque small { font: 500 12px/1 var(--texte); opacity: .6 }
+.atelier .esp { flex: 1 }
+.atelier select { font: 500 14px/1 var(--texte); color: var(--atelier-texte); background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .16); border-radius: 999px; height: 34px; padding: 0 12px; max-width: 220px }
+.atelier select option { color: #1B1A17; background: #fff }
+.segment { display: flex; background: rgb(255 255 255 / .08); border-radius: 999px; padding: 3px; gap: 2px }
+.segment button { font: 600 13px/1 var(--texte); color: var(--atelier-texte); opacity: .7; height: 28px; padding: 0 12px; border-radius: 999px }
+.segment button[aria-pressed="true"] { background: #fff; color: #1B1A17; opacity: 1 }
+@media (max-width: 760px) { .atelier .seg-appareil, .atelier .marque small { display: none } }
+.scene { flex: 1; min-height: 0; position: relative; overflow: hidden }
+.scene.mode-mobile { display: grid; place-items: center; padding: 20px; overflow: auto }
+.telephone { width: 390px; height: min(844px, calc(100dvh - 100px)); min-height: 560px; border-radius: 46px; padding: 10px; background: #0D0D0C; box-shadow: 0 30px 60px -20px rgb(0 0 0 / .4) }
+.telephone > .vp { border-radius: 36px; height: 100% }
+.scene.mode-desktop > .vp, .scene.mode-natif > .vp { height: 100%; width: 100% }
+.scene.mode-doc { overflow: auto }
+.vp { container: vp / inline-size; background: var(--fond); overflow: auto; position: relative; isolation: isolate }
+.telephone .vp .barre-haut, .telephone .vp .focus-entete { padding-top: 40px }
+
+/* ---------- Composants (boutons à plat) ---------- */
+.btn { font: 600 1rem/1 var(--texte); border-radius: 999px; padding: 0 22px; height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1.5px solid transparent; transition: background var(--t), border-color var(--t), transform var(--t); white-space: nowrap }
+.btn svg { width: 20px; height: 20px; flex: none }
+.btn:active { transform: translateY(1px) scale(.98) }
+.btn-p { background: var(--accent); color: var(--sur-accent) } .btn-p:hover { background: var(--accent-fonce) }
+.btn-r { background: var(--erreur); color: #fff }
+.btn-s { background: var(--surface); color: var(--encre); border-color: var(--ligne-forte) } .btn-s:hover { border-color: var(--encre) }
+.btn-t { color: var(--encre); padding: 0 12px } .btn-t:hover { background: var(--surface-2) }
+.btn-sm { height: 40px; font-size: 15px; padding: 0 16px }
+.btn-rond { width: 44px; height: 44px; border-radius: 50%; display: inline-grid; place-items: center; flex: none }
+.btn-rond:hover { background: var(--surface-2) }
+.btn-rond svg { width: 22px; height: 22px }
+.pastille { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block }
+.puce { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; font: 600 13.5px/1 var(--texte); background: var(--surface-2); color: var(--gris); border: 1px solid var(--ligne); white-space: nowrap }
+.puce svg { width: 15px; height: 15px }
+.puce.retard { background: var(--erreur-pale); color: var(--erreur); border-color: transparent }
+.puce.bientot { background: var(--accent-pale); color: var(--accent-texte); border-color: transparent }
+.puce.fait { background: var(--succes-pale); color: var(--succes); border-color: transparent }
+.etat { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 999px; font: 600 13px/1 var(--texte); white-space: nowrap; flex: none }
+.etat svg { width: 14px; height: 14px; flex: none }
+.etat-afaire { background: var(--info-pale); color: var(--info) }
+.etat-encours { background: var(--accent-pale); color: var(--accent-texte) }
+.etat-fait { background: var(--succes-pale); color: var(--succes) }
+.etat-archive { background: var(--surface-2); color: var(--gris); box-shadow: inset 0 0 0 1px var(--ligne) }
+.statuts button[data-v="afaire"][aria-pressed="true"] { background: var(--info-pale); color: var(--info); box-shadow: none }
+.statuts button[data-v="encours"][aria-pressed="true"] { background: var(--accent-pale); color: var(--accent-texte); box-shadow: none }
+.statuts button[data-v="fait"][aria-pressed="true"] { background: var(--succes-pale); color: var(--succes); box-shadow: none }
+.texte-archive { white-space: pre-wrap; font: 400 1rem/1.55 var(--texte); overflow-wrap: anywhere; color: var(--encre) }
+.carte { background: var(--surface); border: 1px solid var(--ligne); border-radius: var(--r-l); padding: 18px }
+.groupe { background: var(--surface); border: 1px solid var(--ligne); border-radius: var(--r-l); overflow: hidden }
+.groupe > * + * { border-top: 1px solid var(--ligne) }
+.rang { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 16px; width: 100%; text-align: left; background: var(--surface) }
+button.rang:hover, .rang[role="link"]:hover { background: var(--surface-2) }
+.rang .txt { flex: 1; min-width: 0 }
+.rang .txt strong { display: block; font-weight: 600; font-size: 1.0625rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.rang .txt small { display: block; color: var(--gris); font-size: 14.5px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.rang .nb { color: var(--gris); font-size: 16px; font-variant-numeric: tabular-nums }
+.rang > svg { width: 18px; height: 18px; color: var(--gris); flex: none }
+.champ { display: grid; gap: 6px }
+.champ label { font: 600 14px/1.2 var(--texte); color: var(--gris) }
+.champ input, .champ select, .entree { font: 500 1.0625rem/1.2 var(--texte); height: 50px; border-radius: var(--r-m); border: 1.5px solid var(--ligne-forte); padding: 0 14px; color: var(--encre); background: var(--surface); width: 100%; min-width: 0 }
+.champ input:focus, .entree:focus, .champ select:focus { outline: none; border-color: var(--encre) }
+.section-titre { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px }
+.section-titre h2 { font: 700 1.25rem/1.2 var(--titre) }
+.section-titre a, .section-titre button.lien { color: var(--accent-texte); font-weight: 600; font-size: 15px; text-decoration: none }
+.vide { color: var(--gris); padding: 18px; text-align: center; font-size: 16px }
+.toast { position: absolute; left: 50%; bottom: 86px; translate: -50% 0; background: var(--encre); color: var(--fond); padding: 12px 18px; border-radius: 999px; font: 600 15px/1 var(--texte); z-index: 30; white-space: nowrap }
+@container vp (min-width: 900px) { .toast { bottom: 28px } }
+.etat-ligne { color: var(--gris); font-size: 14px; display: flex; align-items: center; gap: 6px }
+.etat-ligne svg { width: 16px; height: 16px }
+.barre { height: 8px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--ligne); overflow: hidden }
+.barre i { display: block; height: 100%; background: var(--accent); border-radius: 99px }
+.barre.depasse i { background: var(--erreur) }
+.chiffres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+@container vp (min-width: 700px) { .chiffres { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
+.chiffre { background: var(--surface); border: 1px solid var(--ligne); border-radius: var(--r-l); padding: 14px 16px; display: grid; gap: 2px }
+.chiffre span { color: var(--gris); font-size: 14.5px }
+.chiffre b { font: 700 1.45rem/1.15 var(--titre); font-variant-numeric: tabular-nums; letter-spacing: -.01em }
+.chiffre b.neg { color: var(--erreur) }
+
+/* ---------- Coquille de l'appli ---------- */
+.coquille { height: 100%; display: grid; grid-template-rows: auto 1fr auto }
+.barre-haut { display: flex; align-items: center; gap: 4px; padding: 10px 10px 6px 18px; background: var(--fond) }
+.barre-haut .esp { flex: 1 }
+.logo { display: inline-flex; align-items: center; gap: 8px; font: 700 1.3rem/1 var(--titre); letter-spacing: -.02em; color: var(--encre) }
+.logo svg { width: 26px; height: 26px; flex: none }
+.lateral { display: none }
+.principal { overflow: auto; min-height: 0 }
+.contenu { padding: 6px 16px 28px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; max-width: 1120px; margin: 0 auto; width: 100%; align-content: start }
+.onglets { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border-top: 1px solid var(--ligne); padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px)) }
+.onglets button { display: grid; justify-items: center; gap: 3px; padding: 6px 0; min-height: 52px; font: 600 12.5px/1 var(--texte); color: var(--gris) }
+.onglets button svg { width: 24px; height: 24px }
+.onglets button.actif { color: var(--encre) }
+.onglets button.actif svg { color: var(--accent-texte) }
+@container vp (min-width: 900px) {
+  .coquille { grid-template-columns: 268px 1fr; grid-template-rows: 1fr }
+  .barre-haut, .onglets { display: none }
+  .lateral { display: flex; flex-direction: column; gap: 2px; padding: 22px 14px; background: var(--surface); border-right: 1px solid var(--ligne); overflow: auto }
+  .lateral .logo { padding: 0 10px 22px }
+  .lateral nav { display: grid; gap: 2px }
+  .lateral nav button, .lateral .cats button { display: flex; align-items: center; gap: 12px; min-height: 42px; width: 100%; padding: 0 12px; border-radius: 10px; font: 600 15.5px/1.2 var(--texte); color: var(--encre); text-align: left }
+  .lateral nav button svg { width: 20px; height: 20px; color: var(--gris) }
+  .lateral nav button:hover, .lateral .cats button:hover { background: var(--surface-2) }
+  .lateral nav button.actif, .lateral .cats button.actif { background: var(--accent-pale) }
+  .lateral nav button.actif svg { color: var(--accent-texte) }
+  .lateral .cats { display: grid; gap: 2px; margin-top: 18px }
+  .lateral .cats h3 { font: 600 13px/1 var(--texte); color: var(--gris); padding: 0 12px 8px; letter-spacing: 0 }
+  .lateral .cats button { font-weight: 500 }
+  .lateral .cats button span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .lateral .cats .nb { color: var(--gris); font-size: 14px; font-variant-numeric: tabular-nums }
+  .lateral .cats .ajout-cat { color: var(--gris) }
+  .lateral .cats .ajout-cat svg { width: 18px; height: 18px; flex: none }
+  .lateral .bas { margin-top: auto; padding-top: 16px }
+  .contenu { padding: 30px 36px 56px; gap: 28px }
+}
+.titre-ecran { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+.titre-ecran h1 { font: 700 clamp(1.75rem, 4.4cqi, 2.3rem)/1.1 var(--titre); flex: 1 1 11ch; min-width: 0 }
+.titre-ecran .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.sous { color: var(--gris); font-size: 16px; margin-top: -14px }
+
+/* ---------- Écran « focus » ---------- */
+.focus { height: 100%; display: grid; grid-template-rows: auto 1fr auto; background: var(--surface) }
+.focus-entete { display: flex; align-items: center; gap: 6px; padding: 10px 10px 6px; border-bottom: 1px solid var(--ligne) }
+.focus-entete .esp { flex: 1 }
+.focus-entete .puce { min-width: 0; overflow: hidden }
+@container vp (max-width: 359px) { .enregistre { display: none } }
+.focus-corps { overflow: auto; min-height: 0 }
+.focus-corps .col { max-width: 760px; margin: 0 auto; padding: 16px 18px 32px; display: grid; gap: 18px }
+.focus-pied { background: var(--surface); border-top: 1px solid var(--ligne); padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px)) }
+.focus-pied .col { max-width: 760px; margin: 0 auto; display: flex; gap: 12px }
+.focus-pied .btn-p { flex: 1 }
+@container vp (min-width: 900px) { .focus-pied .col { justify-content: flex-end } .focus-pied .btn-p { flex: none; min-width: 220px } .focus-corps .col { padding-top: 32px } }
+
+/* ---------- Accueil ---------- */
+.capture { display: grid; gap: 6px }
+.capture textarea { font: 500 1.125rem/1.4 var(--texte); border-radius: var(--r-l); border: 1.5px solid var(--ligne-forte); padding: 14px 16px; background: var(--surface); color: var(--encre); resize: none; width: 100%; min-height: 54px; field-sizing: content; max-height: 160px }
+.capture textarea:focus { outline: none; border-color: var(--encre) }
+.capture small { color: var(--gris); font-size: 14px; padding-left: 4px }
+.accueil-grille { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px }
+.accueil-grille > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; min-width: 0 }
+.contenu > *, section { min-width: 0 }
+@container vp (min-width: 1000px) { .accueil-grille { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start } }
+.import { background: var(--accent-pale); border-radius: var(--r-l); padding: 18px; display: grid; gap: 12px }
+.import h2 { font: 700 1.2rem/1.25 var(--titre) }
+.import p { color: var(--encre); font-size: 16px }
+
+/* ---------- Catégorie : liste et tableau ---------- */
+.vue-choix { display: inline-flex; background: var(--surface); border: 1px solid var(--ligne); border-radius: 999px; padding: 3px }
+.vue-choix button { height: 36px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font: 600 14px/1 var(--texte); color: var(--gris) }
+.vue-choix button svg { width: 18px; height: 18px }
+.vue-choix button[aria-pressed="true"] { background: var(--surface-2); color: var(--encre); box-shadow: inset 0 0 0 1px var(--ligne) }
+.tableau { display: grid; grid-auto-flow: column; grid-auto-columns: 84%; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: -16px; padding: 0 16px 8px; scroll-padding-inline: 16px }
+@container vp (min-width: 900px) { .tableau { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-columns: auto; overflow: visible; margin: 0; padding: 0 } }
+.colonne { scroll-snap-align: start; background: var(--surface-2); border: 1px solid var(--ligne); border-radius: var(--r-l); padding: 10px; display: grid; gap: 8px; align-content: start; min-width: 0; min-height: 120px }
+.colonne.survol { border-color: var(--encre) }
+.colonne h3 { font: 700 15px/1 var(--texte); padding: 4px 4px 2px; display: flex; justify-content: space-between; align-items: center; letter-spacing: 0 }
+.colonne h3 span { color: var(--gris); font-weight: 600 }
+.carte-note { background: var(--surface); border: 1px solid var(--ligne); border-radius: var(--r-m); padding: 12px 14px; display: grid; gap: 8px; text-align: left; width: 100%; cursor: pointer; min-width: 0 }
+.carte-note:hover { border-color: var(--ligne-forte) }
+.carte-note strong { font: 600 1.0625rem/1.3 var(--texte); overflow-wrap: anywhere }
+.carte-note p { color: var(--gris); font-size: 15px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.carte-note .meta { display: flex; gap: 6px; flex-wrap: wrap }
+.carte-note.fait strong { color: var(--gris); text-decoration: line-through; text-decoration-color: var(--ligne-forte) }
+.split { display: grid; gap: 16px }
+.split .panneau { display: none }
+@container vp (min-width: 900px) { .split { grid-template-columns: 340px minmax(0, 1fr); align-items: start } .split .panneau { display: block; position: sticky; top: 0 } }
+.rang.choisi { background: var(--accent-pale) }
+.rang.ajout .txt strong { font-weight: 500; color: var(--gris) }
+.rang.ajout > svg:first-child { width: 20px; height: 20px; color: var(--gris) }
+.nuancier { display: flex; flex-wrap: wrap; gap: 8px }
+.nuance-btn { width: 44px; height: 44px; border-radius: 50%; border: 3px solid transparent; box-shadow: inset 0 0 0 2px var(--surface) }
+.nuance-btn[aria-pressed="true"] { border-color: var(--encre) }
+.champ .lab { font: 600 14px/1.2 var(--texte); color: var(--gris) }
+
+/* ---------- Éditeur ---------- */
+.editeur { display: grid; gap: 16px }
+.panneau .editeur { background: var(--surface); border: 1px solid var(--ligne); border-radius: var(--r-l); padding: 22px }
+.editeur .titre-note { font: 700 1.75rem/1.2 var(--titre); border: 0; background: none; padding: 0; width: 100%; color: var(--encre); letter-spacing: -.015em; resize: none; field-sizing: content; min-height: 1.2em }
+.editeur .titre-note:focus { outline: none }
+.editeur .titre-note::placeholder, .editeur .texte-note::placeholder { color: var(--ligne-forte) }
+.meta-note { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--gris); font-size: 14.5px }
+.statuts { display: inline-flex; background: var(--surface-2); border: 1px solid var(--ligne); border-radius: 999px; padding: 3px; flex-wrap: wrap }
+.statuts button { height: 34px; padding: 0 12px; border-radius: 999px; font: 600 14px/1 var(--texte); color: var(--gris) }
+.statuts button[aria-pressed="true"] { background: var(--surface); color: var(--encre); box-shadow: inset 0 0 0 1px var(--ligne-forte) }
+.champs-note { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+.champs-note .champ input, .champs-note .champ select { height: 44px; font-size: 16px }
+.editeur .texte-note { font: 400 1.125rem/1.55 var(--texte); border: 0; background: none; padding: 0; width: 100%; color: var(--encre); resize: none; field-sizing: content; min-height: 4.5em }
+.editeur .texte-note:focus { outline: none }
+.cases { display: grid; gap: 2px }
+.case { display: flex; align-items: center; gap: 10px; min-height: 44px }
+.case input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--encre); flex: none; margin: 0 }
+.case .case-txt { flex: 1; min-width: 0; border: 0; background: none; font: 400 1.0625rem/1.35 var(--texte); padding: 8px 0; color: var(--encre); resize: none; field-sizing: content; min-height: 1.35em; overflow: hidden }
+.case .case-txt:focus { outline: none; border-bottom: 1px solid var(--ligne-forte) }
+.case.ok .case-txt { color: var(--gris); text-decoration: line-through }
+.case .btn-rond { width: 36px; height: 36px; color: var(--gris) }
+.case .btn-rond svg { width: 18px; height: 18px }
+.case.ajout input[type="text"] { flex: 1; min-width: 0; border: 0; border-bottom: 1px dashed var(--ligne-forte); background: none; font: 400 1.0625rem/1.35 var(--texte); padding: 8px 0 }
+.case.ajout input:focus { outline: none; border-bottom-color: var(--encre) }
+.case.ajout svg { width: 22px; height: 22px; color: var(--gris); flex: none }
+.sources { color: var(--gris); font-size: 13.5px; border-top: 1px solid var(--ligne); padding-top: 12px }
+.enregistre { color: var(--gris); font-size: 13.5px; padding: 0 8px }
+.etoile[aria-pressed="true"] svg { color: var(--accent-texte); fill: var(--accent) }
+
+/* ---------- Budget ---------- */
+.saisie { display: grid; gap: 8px; background: var(--surface); border: 1px solid var(--ligne); border-radius: var(--r-l); padding: 14px }
+.saisie textarea { font: 500 1.125rem/1.4 var(--texte); border-radius: var(--r-m); border: 1.5px solid var(--ligne-forte); padding: 12px 14px; background: var(--surface); color: var(--encre); resize: none; width: 100%; min-height: 52px; field-sizing: content; max-height: 220px }
+.saisie textarea:focus { outline: none; border-color: var(--encre) }
+.saisie .rangee { display: flex; gap: 6px; flex-wrap: wrap; align-items: center }
+.saisie small { color: var(--gris); font-size: 14px }
+.choix { height: 34px; padding: 0 12px; border-radius: 999px; font: 600 14px/1 var(--texte); color: var(--gris); border: 1px solid var(--ligne) }
+.choix[aria-pressed="true"] { background: var(--encre); color: var(--fond); border-color: var(--encre) }
+.bloc-groupe { display: grid; gap: 8px }
+.bloc-groupe .tete { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.bloc-groupe .tete h3 { font: 700 1.05rem/1.2 var(--texte); flex: 1; min-width: 0; letter-spacing: 0 }
+.bloc-groupe .tete span { color: var(--gris); font-size: 15px; font-variant-numeric: tabular-nums }
+.ligne-b { display: flex; align-items: center; gap: 10px; padding: 10px 14px; width: 100%; text-align: left; background: var(--surface); min-height: 50px }
+.ligne-b:hover { background: var(--surface-2) }
+.ligne-b .txt { flex: 1; min-width: 0 }
+.ligne-b .txt strong { display: block; font-weight: 500; font-size: 1rem; overflow-wrap: anywhere }
+.ligne-b .txt small { display: block; color: var(--gris); font-size: 13.5px }
+.ligne-b b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap }
+.edit-ligne { background: var(--surface-2); padding: 12px 14px; display: grid; gap: 10px }
+.edit-ligne .rangee { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px }
+.edit-ligne .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap }
+.grp-ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 16px; background: var(--surface) }
+.grp-ligne strong { font-weight: 600; font-size: 1rem; display: flex; align-items: center; gap: 8px; min-width: 0 }
+.grp-ligne span { font-variant-numeric: tabular-nums; font-size: 15px; color: var(--gris); text-align: right }
+.grp-ligne span b { color: var(--encre) }
+.grp-ligne .barre { grid-column: 1 / -1 }
+.mois-ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 12px 16px; width: 100%; text-align: left; background: var(--surface); min-height: 54px; font-variant-numeric: tabular-nums }
+.mois-ligne:hover { background: var(--surface-2) }
+.mois-ligne strong { font-weight: 600; text-transform: capitalize }
+.mois-ligne .d { color: var(--gris); font-size: 15px }
+.mois-ligne .r { font-weight: 600; min-width: 90px; text-align: right }
+.mois-ligne .r.neg { color: var(--erreur) }
+.mois-ligne.courant { background: var(--accent-pale) }
+.mois-ligne.vide-m strong, .mois-ligne.vide-m span { color: var(--gris); font-weight: 400 }
+.cibles { display: grid; gap: 8px }
+.cibles .champ { grid-template-columns: minmax(0, 1fr) 120px; align-items: center }
+.cibles .champ input { height: 44px }
+.nav-mois { display: inline-flex; gap: 4px }
+.budget-carte { display: grid; gap: 10px; text-align: left; width: 100%; cursor: pointer }
+.budget-carte h3 { font: 700 1.15rem/1.2 var(--titre) }
+.budget-carte .ligne-chiffres { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; color: var(--gris); font-size: 15px; flex-wrap: wrap }
+.budget-carte .ligne-chiffres b { color: var(--encre) }
+
+/* ---------- Modale ---------- */
+.voile { position: absolute; inset: 0; background: rgb(0 0 0 / .4); display: grid; place-items: center; z-index: 40; padding: 20px }
+.modale { background: var(--surface); border-radius: var(--r-l); padding: 22px; max-width: 420px; width: 100%; display: grid; gap: 14px }
+.modale h2 { font: 700 1.25rem/1.25 var(--titre) }
+.modale p { color: var(--gris); font-size: 16px }
+.modale .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap }
+
+/* ---------- Documents : charte et planche ---------- */
+.doc { max-width: 1240px; margin: 0 auto; padding-block: 32px 72px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); display: grid; gap: 36px }
+.doc h1 { font: 700 clamp(2rem, 5vw, 3rem)/1.05 var(--titre) }
+.doc h2 { font: 700 1.5rem/1.2 var(--titre); margin-bottom: 14px }
+.doc > p { color: var(--gris); max-width: 70ch; margin-top: -20px }
+.ecrans { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)) }
+.ecran-carte { cursor: pointer; background: var(--surface); border: 1px solid var(--ligne); border-radius: var(--r-l); padding: 16px; display: grid; gap: 12px; min-width: 0 }
+.ecran-carte:hover { border-color: var(--encre) }
+.ecran-carte h3 { font: 600 1.1rem/1.2 var(--titre) }
+.vignettes { display: flex; gap: 14px; align-items: flex-end; overflow: hidden }
+.vign { position: relative; overflow: hidden; flex: none; border-radius: 14px; border: 1px solid var(--ligne); pointer-events: none }
+.vign.m { width: 156px; height: 338px; border-radius: 20px; border: 4px solid #0D0D0C }
+.vign.d { width: 360px; height: 225px }
+.vign > .vp { position: absolute; top: 0; left: 0; transform-origin: 0 0; overflow: hidden }
+.vign.m > .vp { width: 390px; height: 844px; scale: .38 }
+.vign.d > .vp { width: 1280px; height: 800px; scale: .28125 }
+@media (max-width: 640px) { .vign.d { display: none } }
+.palette { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) }
+.nuance { border-radius: var(--r-l); overflow: hidden; border: 1px solid var(--ligne); background: var(--surface) }
+.nuance i { display: block; height: 72px }
+.nuance div { padding: 10px 12px; display: grid; font-size: 14px }
+.nuance code { color: var(--gris) }
+.rangee-doc { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+.regles-liste { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width: 75ch }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important } }
+</style>
+
+<div class="racine">
+  <header class="atelier">
+    <div class="marque">MemoMe<small>Prototype qui fonctionne</small></div>
+    <span class="esp"></span>
+    <select id="choix-ecran" aria-label="Écran"></select>
+    <div class="segment" role="group" aria-label="Thème">
+      <button data-a="theme" data-v="light" id="btn-clair">Clair</button><button data-a="theme" data-v="dark" id="btn-sombre">Sombre</button>
+    </div>
+    <div class="segment seg-appareil" role="group" aria-label="Appareil">
+      <button data-a="appareil" data-v="mobile" id="btn-mobile">Mobile</button><button data-a="appareil" data-v="desktop" id="btn-desktop">Ordinateur</button>
+    </div>
+  </header>
+  <main class="scene" id="scene"></main>
+</div>
+
+<script>
+{
+/* Données personnelles : jamais dans cette page. Elles arrivent de la base privée (compte Claude)
+   ou, dans la copie locale de relecture, de la ligne ci-dessous. */
+const SEED_LOCAL = null;
+
+/* ===== Icônes (trait 2 px, 24 x 24) ===== */
+const I = {
+  notes: '<path d="M6 3h9l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h6M8.5 13h7M8.5 17h5"/>',
+  horloge: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  cible: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>',
+  euro: '<path d="M17.5 6.5A7 7 0 1 0 17.5 17.5M4.5 10.5h9M4.5 13.5h9"/>',
+  loupe: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  reglages: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  gauche: '<path d="M15 6l-6 6 6 6"/>', droite: '<path d="M9 6l6 6-6 6"/>',
+  chevD: '<path d="M9 6l6 6-6 6"/>',
+  ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', croix: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  corbeille: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>',
+  etoile: '<path d="M12 3.8l2.5 5.2 5.6.7-4.1 3.9 1 5.6L12 16.5l-5 2.7 1-5.6-4.1-3.9 5.6-.7z"/>',
+  liste: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+  colonnes: '<rect x="3.5" y="4.5" width="5" height="15" rx="1.2"/><rect x="10" y="4.5" width="4.5" height="10" rx="1.2"/><rect x="16" y="4.5" width="4.5" height="12.5" rx="1.2"/>',
+  calendrier: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  alerte: '<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.5h.01"/>',
+  copier: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
+  nuage: '<path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 11a3.75 3.75 0 0 0 0 7.5z"/>',
+  appareil: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
+  cases: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 12l3 3 5-6"/>',
+  cercle: '<circle cx="12" cy="12" r="7.5"/>',
+  demi: '<circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/>',
+  boite: '<rect x="3.5" y="4.5" width="17" height="5" rx="1"/><path d="M5 9.5v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9M10 13h4"/>',
+};
+const ic = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 3h14l8 8v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#F2C230"/><path d="M20 3v6a2 2 0 0 0 2 2h6" fill="#D9A514"/><path d="M9 16h12M9 21h8" stroke="#1B1A17" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+
+/* ===== Repères ===== */
+const CATS = [
+  { id: 'notes', nom: 'Notes rapides', c: '#8A857C', vue: 'liste' },
+  { id: 'famille', nom: 'Famille', c: '#B0567A', vue: 'tableau' },
+  { id: 'perso', nom: 'Perso & maison', c: '#3F72AF', vue: 'tableau' },
+  { id: 'carriere', nom: 'Carrière & formation', c: '#5E8C61', vue: 'tableau' },
+  { id: 'freelance', nom: 'Freelance & business', c: '#C77B30', vue: 'tableau' },
+  { id: 'tech', nom: 'Projets tech', c: '#2E8A8A', vue: 'tableau' },
+  { id: 'argent', nom: 'Argent', c: '#6F7F2A', vue: 'argent' },
+  { id: 'idees', nom: 'Idées & livres', c: '#8667B5', vue: 'liste' },
+  { id: 'archives', nom: 'Archives', c: '#6B675F', vue: 'liste' },
+];
+const CAT = id => CATS.find(c => c.id === id) || CATS[0];
+const CATS_DEFAUT = CATS.map(c => ({ ...c }));
+const CATS_FIXES = ['notes', 'argent', 'archives'];   // ni supprimables ni remplaçables
+const COULEURS = ['#B0567A', '#3F72AF', '#5E8C61', '#C77B30', '#2E8A8A', '#6F7F2A', '#8667B5', '#C0504D', '#4F5D75', '#8A857C'];
+function remplacerCats(l) {
+  if (Array.isArray(l) && l.length) CATS.splice(0, CATS.length, ...l.filter(c => c && c.id && c.nom).map(c => ({ id: String(c.id), nom: String(c.nom), c: String(c.c || '#8A857C'), vue: c.vue || 'liste' })));
+  for (const d of CATS_DEFAUT.filter(d => CATS_FIXES.includes(d.id))) if (!CATS.some(c => c.id === d.id)) CATS.push({ ...d });
+  const a = CATS.find(c => c.id === 'argent'); if (a) a.vue = 'argent';
+}
+const GD = ['Logement & charges fixes', 'Vie courante', 'Sorties, voyages & plaisirs', 'Famille & entraide', 'Projets, papiers & imprévus'];
+const GD_C = ['#4A6FA5', '#6B8F71', '#C08552', '#A05C7B', '#7D7461'];
+const GR = ['Salaire', 'Freelance', 'Aides & AVI', 'Tontines & remboursements', 'Exceptionnel'];
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const STATUTS = [['afaire', 'À faire'], ['encours', 'En cours'], ['fait', 'Fait']];
+const ETIQ = { afaire: ['À faire', 'cercle'], encours: ['En cours', 'demi'], fait: ['Fait', 'ok'] };
+const TAUX = 655.957;   // 1 € = 655,957 FCFA (taux fixe)
+
+/* ===== Outils ===== */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const cle = s => norm(s).replace(/\(.*?\)/g, '').replace(/[^a-z0-9]/g, '');
+const pad = n => String(n).padStart(2, '0');
+const auj = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const versDate = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+const ecart = s => Math.round((versDate(s) - versDate(auj())) / 864e5);
+const fmtDate = (s, an) => { const d = versDate(s); const o = { day: 'numeric', month: 'short' }; if (an || d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString('fr-FR', o); };
+const EUR0 = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const EUR2 = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const NB = new Intl.NumberFormat('fr-FR');
+const eur = (n, fin) => (fin ? EUR2 : EUR0).format(n || 0);
+const nouvelId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const moisCle = (y, m) => `${y}-${pad(m)}`;
+const moisCourant = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1]; };
+
+/* ===== Lecture des montants, comme dans tes notes ===== */
+const RE_MT = /(\d+(?:[.,]\d+)*)\s*(€|k8?|K|M\d*|m\d*|f(?![a-z]))?/;
+function montantPart(p) {
+  const m = RE_MT.exec(p); if (!m) return null;
+  let num = m[1]; const u = m[2] || '';
+  if (/^[mM]/.test(u)) { const w = parseInt(num.replace(/[.,]/g, ''), 10), fr = u.slice(1); return { x: w * 1e6 + (fr ? parseInt((fr + '000').slice(0, 3), 10) * 1000 : 0) }; }
+  if (/^[kK]/.test(u)) return { x: parseFloat(num.replace(',', '.')) * 1000 };
+  if (u === 'f') return { x: parseFloat(num.replace(/[.,]/g, '')) };
+  if ((num.match(/[.,]/g) || []).length > 1) num = num.replace(/[.,](?=.*[.,])/g, '');
+  return { e: parseFloat(num.replace(',', '.')) };
+}
+function decouperPlus(v) { const out = []; let d = 0, cur = ''; for (const ch of v) { if (ch === '(') d++; else if (ch === ')') d = Math.max(0, d - 1); if (ch === '+' && !d) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; }
+function lireMontant(v) {
+  let e = 0, x = 0, ok = false;
+  for (const p of decouperPlus(v)) {
+    let dehors = p.replace(/\(.*?\)/g, ''); if (dehors.includes(':')) dehors = dehors.split(':').slice(1).join(':');
+    const dedans = (p.match(/\((.*?)\)/g) || []).join(' ');
+    let a = montantPart(dehors); if (!a && !/max/i.test(dedans)) a = montantPart(p);
+    if (a) { ok = true; if (a.x != null) x += a.x; else e += a.e; }
+  }
+  return ok ? { e: Math.round((e + x / TAUX) * 100) / 100, x } : null;
+}
+function lireLigne(txt) {
+  txt = txt.replace(/\u200e/g, '').trim().replace(/^[-•\s]+/, ''); if (!txt) return null;
+  let lab, val; const i = txt.indexOf(':');
+  if (i > 0) { lab = txt.slice(0, i); val = txt.slice(i + 1); }
+  else { const m = /^(.*?)\s+(€?\s*\d.*)$/.exec(txt); if (!m) return null; lab = m[1]; val = m[2]; }
+  const mt = lireMontant(val); if (!mt || !lab.trim()) return null;
+  return { l: lab.trim(), v: val.trim(), e: mt.e, x: mt.x };
+}
+/* Classement : d'abord ton dictionnaire (5 ans de libellés, dans ta base privée), puis des mots clés. '=' = mot exact. */
+const MOTS = [
+  ['s', 0, ['=pel', '=pea', 'livret', 'ldds', 'tontine', 'cotis', 'pago', 'ajesb', '=baf', 'epargne', 'lclvie', 'crypto']],
+  ['r', 0, ['salaire', 'stage', 'alternance']],
+  ['r', 1, ['fiverr', 'fiver', 'upwork', 'malt', 'client', 'facture', 'devis']],
+  ['r', 2, ['chomage', '=caf', 'impots', '=apl', '=avi']],
+  ['d', 0, ['loyer', 'house', '=edf', 'engie', 'freebox', 'freemobile', '=free', 'sosh', 'bouygues', 'assurance', 'mutuel', 'spotify', 'netflix', 'icloud', 'google', 'onedrive', 'canva', 'chatgpt', 'cursor', 'carburant', 'essence', 'parking', 'peage', 'transport', 'navigo', 'uber', 'heetch', '=taxi', 'frais', 'banque', 'agios', 'incident']],
+  ['d', 1, ['courses', '=eat', 'pause', '=dej', 'dejeuner', 'lait', 'viande', 'achat', 'fringue', 'habit', 'chaussure', 'coif', 'drug', 'pharma', 'laverie', 'maison']],
+  ['d', 2, ['enjoy', 'sortie', 'relax', 'biere', '=bar', 'cine', 'resto', 'voyage', 'travel', 'hotel', 'vacances', 'train', 'blabla', 'anniv', 'cadeau', '=kdo', 'fete', 'paris', '=fdj', '=bet', '=foot', 'sport']],
+  ['d', 3, ['papa', 'maman', '=dad', '=mum', 'pater', 'mater', 'aumone', 'zakkat', 'sadaka', '=help', '=aide', 'deuil', 'famille', 'scolarite']],
+  ['d', 4, ['permis', 'titre', 'passeport', 'prefecture', 'telephone', 'phone', '=tv', 'garage', 'voiture', 'amende', 'dette', 'back', 'domaine', 'chantier', 'terrain', '=pc', 'ordinateur']],
+];
+const trouve = (k, ms) => ms.some(m => m[0] === '=' ? k === m.slice(1) : k.includes(m));
+function classer(lab, force) {
+  const k = cle(lab), dict = D.dict || {};
+  if (force === 's') return { k: 's', g: 0 };
+  if (force === 'r') {
+    if (dict.r && dict.r[k] != null) return { k: 'r', g: dict.r[k] };
+    for (const [kk, g, ms] of MOTS) if (kk === 'r' && trouve(k, ms)) return { k: 'r', g };
+    return { k: 'r', g: 1 };
+  }
+  const dd = dict.d && dict.d[k];
+  if (dd && (!force || dd[0] === force)) return { k: dd[0], g: +dd[1] };
+  if (!force && dict.r && dict.r[k] != null) return { k: 'r', g: dict.r[k] };
+  for (const [kk, g, ms] of MOTS) { if (force && kk !== force) continue; if (trouve(k, ms)) return { k: kk, g }; }
+  return { k: 'd', g: 1 };
+}
+
+/* ===== État ===== */
+const CLE = 'memome-proto-1';          // préférences d'affichage
+const CLE_DATA = 'memome-donnees-1';   // copie locale des données (secours, démarrage rapide)
+const S = { appareil: 'desktop', theme: 'auto', atelier: true, vues: {}, sel: {}, kind: '', ligne: null, modale: null, toast: '', q: '', brouillons: {}, editCibles: false };
+try { Object.assign(S, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch (e) {}
+S.toast = ''; S.modale = null; S.ligne = null; S.catEdit = null;
+const memo = () => { try { localStorage.setItem(CLE, JSON.stringify({ appareil: S.appareil, theme: S.theme, atelier: S.atelier, vues: S.vues })); } catch (e) {} };
+const themeEffectif = () => S.theme === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : S.theme;
+const appliquerTheme = () => { const r = document.documentElement; if (S.theme === 'auto') delete r.dataset.theme; else r.dataset.theme = S.theme; r.classList.toggle('sans-atelier', !S.atelier); };
+
+const D = { notes: {}, mois: {}, dict: null };
+const notes = () => Object.values(D.notes).filter(n => n && n.type);
+const deCat = id => notes().filter(n => n.cat === id);
+const budgetDe = y => notes().find(n => n.type === 'budget' && n.annee === y);
+
+/* ===== Stockage : base privée du compte Claude si elle répond, sinon cet appareil ===== */
+const Stock = {
+  mode: 'local', etat: 'demarrage', db: null, uid: null, sale: new Set(), file: {}, recu: false, import: null, erreur: '',
+  lireCache() { try { const c = JSON.parse(localStorage.getItem(CLE_DATA) || 'null'); if (c && c.notes) { D.notes = c.notes; D.mois = c.mois || {}; D.dict = c.dict || null; if (c.cats) remplacerCats(c.cats); return Object.keys(c.notes).length > 0; } } catch (e) {} return false; },
+  ecrireCache() { clearTimeout(this.tc); this.tc = setTimeout(() => { try { localStorage.setItem(CLE_DATA, JSON.stringify({ notes: D.notes, mois: D.mois, dict: D.dict, cats: CATS })); } catch (e) {} }, 300); },
+  ref(t, id) { return t === 'n' ? this.db.collection('data/users/' + this.uid).doc(id) : t === 'c' ? this.db.doc('data/users/' + this.uid + '/lists/reglages/categories') : this.db.doc('data/users/' + this.uid + '/lists/mois/' + id); },
+  planifier(t, id) {
+    this.ecrireCache();
+    if (this.mode !== 'claude') return;
+    const k = t + ':' + id; this.sale.add(k);
+    const f = this.file[k] || (this.file[k] = {});
+    clearTimeout(f.t); f.t = setTimeout(() => this.ecrire(t, id), 600);
+  },
+  async ecrire(t, id) {
+    const k = t + ':' + id, f = this.file[k] || (this.file[k] = {});
+    if (f.vol) { f.encore = true; return; }
+    f.vol = true; f.encore = false;
+    try {
+      const v = t === 'n' ? D.notes[id] : t === 'c' ? { cats: CATS } : (D.mois[id] ? { lignes: D.mois[id] } : null);
+      if (v) await this.ref(t, id).set(JSON.parse(JSON.stringify(v))); else await this.ref(t, id).delete();
+      this.erreur = '';
+    } catch (e) { this.erreur = (e && e.code === 'quota_exceeded') ? 'Base pleine : supprime des notes pour continuer.' : 'Pas enregistré dans ta base. La copie sur cet appareil est gardée.'; afficherEtat(); }
+    f.vol = false;
+    if (f.encore) return this.ecrire(t, id);
+    this.sale.delete(k); afficherEtat();
+  },
+  sauverNote(id) { this.planifier('n', id); afficherEtat(); },
+  supprimerNote(id) { delete D.notes[id]; this.planifier('n', id); },
+  sauverMois(id) { this.planifier('m', id); },
+  sauverCats() { this.planifier('c', 'categories'); },
+  async demarrer() {
+    const cache = this.lireCache();
+    this.etat = cache ? 'pret' : (SEED_LOCAL ? 'vide' : 'pret');
+    monter();
+    if (!window.claude || !window.claude.use) return;
+    let db = null, user = null;
+    try { [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); } catch (e) {}
+    if (!db || !user) return;
+    let uid = null; try { uid = await user.id(); } catch (e) {}
+    if (!uid) return;
+    try { db.collection('data/users/' + uid); } catch (e) { return; }
+    this.db = db; this.uid = uid; this.mode = 'claude';
+    if (!cache) this.etat = 'chargement';
+    rafraichir();
+    this.minuterie = setTimeout(() => { if (!this.recu) { this.etat = cache ? 'ancien' : 'horsligne'; rafraichir(); } }, 10000);
+    db.collection('data/users/' + uid).onSnapshot(snap => {
+      if (snap.metadata.fromCache && snap.empty) return;
+      if (!snap.metadata.fromCache) { this.recu = true; clearTimeout(this.minuterie); }
+      const recu = {};
+      for (const d of snap.docs) { const v = d.data(); if (v && v.type) recu[d.id] = JSON.parse(JSON.stringify(v)); }
+      for (const k of this.sale) if (k.startsWith('n:')) { const id = k.slice(2); if (D.notes[id]) recu[id] = D.notes[id]; else delete recu[id]; }
+      for (const n of Object.values(D.notes)) if (n.neuve && !recu[n.id]) recu[n.id] = n;   // note en cours de création
+      D.notes = recu;
+      this.etat = snap.empty && !snap.metadata.fromCache && !this.import ? 'vide' : 'pret';
+      this.ecrireCache(); rafraichir();
+    }, () => { clearTimeout(this.minuterie); this.etat = cache ? 'ancien' : 'horsligne'; rafraichir(); });
+    db.collection('data/users/' + uid + '/lists/mois').onSnapshot(snap => {
+      if (snap.metadata.fromCache && snap.empty) return;
+      const recu = {};
+      for (const d of snap.docs) { const v = d.data(); if (v && Array.isArray(v.lignes)) recu[d.id] = JSON.parse(JSON.stringify(v.lignes)); }
+      for (const k of this.sale) if (k.startsWith('m:')) { const id = k.slice(2); if (D.mois[id]) recu[id] = D.mois[id]; }
+      D.mois = recu; this.ecrireCache(); rafraichir();
+    }, () => {});
+    try {
+      db.doc('data/users/' + uid + '/lists/reglages/categories').onSnapshot(s => {
+        if (s.metadata.fromCache && !s.exists) return;
+        if (s.exists && !this.sale.has('c:categories')) { remplacerCats(JSON.parse(JSON.stringify(s.data().cats || []))); this.ecrireCache(); rafraichir(); }
+      }, () => {});
+    } catch (e) {}
+    db.doc('seed/dict').get().then(s => { if (s.exists) { D.dict = JSON.parse(JSON.stringify(s.data())); this.ecrireCache(); } }).catch(() => {});
+  },
+  async ecrireSur(ref, v) {
+    for (let essai = 0; essai < 5; essai++) {
+      try { await ref.set(v); return true; }
+      catch (e) { if (e && (e.code === 'resource_exhausted' || e.code === 'unavailable')) { await new Promise(r => setTimeout(r, 1200 * (essai + 1))); continue; } throw e; }
+    }
+    return false;
+  },
+  async importer(source, type = 'notes') {
+    let seed = source || null;
+    const docs = type === 'archives' ? ['seed/archives-notes', 'seed/archives-mois'] : ['seed/notes', 'seed/mois', 'seed/dict'];
+    if (!seed && this.mode === 'claude') {
+      try {
+        const [a, b, c] = await Promise.all(docs.map(p => this.db.doc(p).get()));
+        if (a.exists) seed = { notes: a.data().notes, mois: b && b.exists ? b.data().mois : {}, dict: c && c.exists ? c.data() : null };
+      } catch (e) {}
+    }
+    if (!seed && SEED_LOCAL) seed = type === 'archives' ? SEED_LOCAL.archives : SEED_LOCAL;
+    if (!seed || !Array.isArray(seed.notes)) { toast('Rien à importer pour ce compte'); return; }
+    if (seed.dict) D.dict = JSON.parse(JSON.stringify(seed.dict));
+    if (Array.isArray(seed.cats)) { remplacerCats(seed.cats); this.sauverCats(); }
+    const liste = seed.notes.map(n => ({ ...JSON.parse(JSON.stringify(n)), majT: Date.now() }));
+    const mois = Object.entries(seed.mois || {});
+    this.import = { fait: 0, total: liste.length + mois.length }; rafraichir();
+    try {
+      for (const n of liste) { D.notes[n.id] = n; if (this.mode === 'claude') await this.ecrireSur(this.ref('n', n.id), n); this.import.fait++; majProgression(); }
+      for (const [k, l] of mois) { D.mois[k] = l; if (this.mode === 'claude') await this.ecrireSur(this.ref('m', k), { lignes: l }); this.import.fait++; majProgression(); }
+    } catch (e) { this.import = null; this.erreur = 'Import interrompu. Relance-le : les notes déjà copiées seront remplacées, pas doublées.'; rafraichir(); return; }
+    this.import = null; this.etat = 'pret'; this.ecrireCache();
+    S.toast = type === 'archives' ? 'Archives importées' : `${liste.filter(n => n.type === 'note').length} notes importées`; aller(type === 'archives' ? 'cat-archives' : 'accueil');
+    setTimeout(() => { S.toast = ''; scene.querySelector('.toast')?.remove(); }, 2400);
+  },
+};
+function majProgression() { const p = scene.querySelector('#progression'); if (p && Stock.import) { p.textContent = `${Stock.import.fait} sur ${Stock.import.total}`; const b = scene.querySelector('#barre-import'); if (b) b.style.width = (100 * Stock.import.fait / Stock.import.total) + '%'; } }
+function texteEtat() {
+  if (Stock.erreur) return [ic('alerte'), Stock.erreur];
+  if (Stock.mode === 'claude') {
+    if (Stock.etat === 'chargement') return [ic('nuage'), 'Chargement de ta base…'];
+    if (Stock.etat === 'horsligne') return [ic('alerte'), 'Ta base ne répond pas pour l\'instant. Réessaie dans un moment.'];
+    if (Stock.etat === 'ancien') return [ic('alerte'), 'Hors ligne : dernière copie de cet appareil'];
+    return [ic('nuage'), Stock.sale.size ? 'Enregistrement…' : 'Enregistré dans ton compte, sur tous tes appareils'];
+  }
+  return [ic('appareil'), 'Enregistré sur cet appareil uniquement'];
+}
+const etatHTML = () => { const [i, t] = texteEtat(); return `<p class="etat-ligne" id="etat">${i}<span>${esc(t)}</span></p>`; };
+function afficherEtat() { const el = scene.querySelector('#etat'); if (el) el.outerHTML = etatHTML(); const e2 = scene.querySelector('.enregistre'); if (e2) e2.textContent = Stock.sale.size ? 'Enregistrement…' : 'Enregistré'; }
+
+/* ===== Notes : création et modification ===== */
+function noteNeuve(cat, titre = '') {
+  const n = { id: nouvelId(), type: 'note', cat, titre, texte: '', liste: [], echeance: null, statut: 'afaire', objectif: false, sources: [], cree: auj(), maj: auj(), majT: Date.now() };
+  D.notes[n.id] = n; return n;
+}
+function toucher(n) { delete n.neuve; n.maj = auj(); n.majT = Date.now(); Stock.sauverNote(n.id); }
+const estVide = n => n && n.type === 'note' && !n.titre.trim() && !n.texte.trim() && !n.liste.length;
+function capturer(txt) {
+  txt = txt.trim(); if (!txt) return null;
+  let cat = 'notes', ech = null;
+  txt = txt.replace(/(^|\s)#([\p{L}\d-]+)/gu, (m, sp, mot) => { const k = cle(mot); const c = CATS.find(c => cle(c.nom).startsWith(k) || c.id.startsWith(k)); if (c) { cat = c.id; return sp; } return m; });
+  txt = txt.replace(/(^|\s)@(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?/, (m, sp, j, mo, an) => { const y = an ? (an.length === 2 ? 2000 + +an : +an) : null; const now = new Date(); let yy = y || now.getFullYear(); if (!y && new Date(yy, mo - 1, j) < new Date(now.getFullYear(), now.getMonth(), now.getDate())) yy++; ech = `${yy}-${pad(mo)}-${pad(j)}`; return sp; });
+  const n = noteNeuve(cat, txt.trim().replace(/\s+/g, ' ')); n.echeance = ech; toucher(n); return n;
+}
+const etiquette = s => { const [nom, i] = ETIQ[s] || ETIQ.afaire; return `<span class="etat etat-${ETIQ[s] ? s : 'afaire'}">${ic(i)}${nom}</span>`; };
+const etiquetteNote = n => n.type === 'budget' ? '' : n.archive ? `<span class="etat etat-archive">${ic('boite')}Archive</span>` : etiquette(n.statut || 'afaire');
+const progres = n => { const t = (n.liste || []).length; return t ? [(n.liste || []).filter(l => l.ok).length, t] : null; };
+function badgeEch(n, court) {
+  if (!n.echeance) return '';
+  if (n.statut === 'fait') return `<span class="puce">${ic('calendrier')}${fmtDate(n.echeance)}</span>`;
+  const j = ecart(n.echeance);
+  if (j < 0) return `<span class="puce retard">${ic('alerte')}${court ? '' : 'En retard · '}${fmtDate(n.echeance)}</span>`;
+  if (j === 0) return `<span class="puce bientot">${ic('horloge')}Aujourd'hui</span>`;
+  if (j <= 7) return `<span class="puce bientot">${ic('horloge')}${j === 1 ? 'Demain' : `Dans ${j} jours`}</span>`;
+  return `<span class="puce">${ic('calendrier')}${fmtDate(n.echeance)}</span>`;
+}
+const badgeCases = n => { const p = progres(n); return p ? `<span class="puce ${p[0] === p[1] ? 'fait' : ''}">${ic('cases')}${p[0]} sur ${p[1]}</span>` : ''; };
+const extrait = n => esc((n.texte || '').split('\n').find(l => l.trim()) || (n.liste || []).map(l => l.t).slice(0, 2).join(' · ') || '');
+const trierNotes = l => l.slice().sort((a, b) => (b.majT || 0) - (a.majT || 0) || a.titre.localeCompare(b.titre));
+
+/* ===== Coquille ===== */
+const NAV = [['accueil', 'Notes', 'notes'], ['echeances', 'Échéances', 'horloge'], ['cat-argent', 'Argent', 'euro'], ['chercher', 'Chercher', 'loupe']];
+const NAV_D = [['accueil', 'Notes', 'notes'], ['echeances', 'Échéances', 'horloge'], ['objectifs', 'Objectifs', 'cible'], ['cat-argent', 'Argent', 'euro'], ['chercher', 'Chercher', 'loupe']];
+const coquille = (actif, html) => `<div class="coquille">
+ <div class="barre-haut"><span class="logo">${LOGO}MemoMe</span><span class="esp"></span>
+  <button class="btn-rond" data-a="go" data-v="objectifs" aria-label="Objectifs">${ic('cible')}</button>
+  <button class="btn-rond" data-a="go" data-v="reglages" aria-label="Réglages">${ic('reglages')}</button></div>
+ <aside class="lateral"><span class="logo">${LOGO}MemoMe</span>
+  <nav>${NAV_D.map(([v, t, i]) => `<button class="${actif === v ? 'actif' : ''}" data-a="go" data-v="${v}">${ic(i)}${t}</button>`).join('')}</nav>
+  <div class="cats"><h3>Catégories</h3>${CATS.filter(c => c.id !== 'argent').map(c => `<button class="${actif === 'cat-' + c.id ? 'actif' : ''}" data-a="go" data-v="cat-${c.id}"><span class="pastille" style="background:${c.c}"></span><span>${esc(c.nom)}</span><span class="nb">${deCat(c.id).length || ''}</span></button>`).join('')}<button class="ajout-cat" data-a="cat-nouvelle">${ic('plus')}<span>Nouvelle catégorie</span></button></div>
+  <div class="bas"><nav><button class="${actif === 'reglages' ? 'actif' : ''}" data-a="go" data-v="reglages">${ic('reglages')}Réglages</button></nav></div>
+ </aside>
+ <div class="principal"><div class="contenu">${html}</div></div>
+ <nav class="onglets">${NAV.map(([v, t, i]) => `<button class="${actif === v || (v === 'accueil' && /^cat-(?!argent)/.test(actif)) ? 'actif' : ''}" data-a="go" data-v="${v}">${ic(i)}${t}</button>`).join('')}</nav>
+</div>`;
+
+/* ===== Écrans ===== */
+const E = {};
+
+E.accueil = mini => {
+  const toutes = notes();
+  const proches = toutes.filter(n => n.echeance && n.statut !== 'fait' && ecart(n.echeance) <= 14).sort((a, b) => a.echeance.localeCompare(b.echeance));
+  const recentes = trierNotes(toutes.filter(n => n.type === 'note' && !n.archive)).slice(0, 5);
+  const [y, m] = moisCourant(); const b = budgetDe(y); const t = totauxMois(moisCle(y, m));
+  const prevu = b ? b.cibles.reduce((s, v) => s + (+v || 0), 0) : 0;
+  const vide = !toutes.some(n => (n.sources || []).length);   // les notes importées indiquent leurs sources
+  const sansArchives = !vide && !toutes.some(n => n.archive);
+  const importer = vide ? `<div class="import"><h2>Tes notes sont prêtes à être importées</h2><p>Ta capture Trello, ton fichier « Projets et notes pour appli » et ton Planning 2026 sont regroupés en 59 notes, sans doublons, rangées par catégorie. Ton budget 2026 vient avec.</p><div class="rangee-doc"><button class="btn btn-p" data-a="importer-direct">Importer mes 59 notes</button><button class="btn btn-t btn-sm" data-a="voir-import" data-v="notes">Voir le détail</button></div></div>`
+    : sansArchives ? `<div class="import"><h2>Tes archives 2022 à 2026 sont prêtes</h2><p>Tes 5 notes de dépenses telles que tu les avais écrites, ta note « Projets et notes » et ton Planning 2026 d'origine, plus les budgets 2022 à 2025 classés (1 654 lignes). Tout va dans la catégorie Archives.</p><div class="rangee-doc"><button class="btn btn-p" data-a="importer-archives">Importer les archives</button></div></div>` : '';
+  return coquille('accueil', `
+  <div class="titre-ecran"><h1>Mes notes</h1><div class="actions"><button class="btn btn-s btn-sm" data-a="depense">${ic('euro')}Dépense</button><button class="btn btn-p btn-sm" data-a="nouvelle" data-v="notes">${ic('plus')}Nouvelle note</button></div></div>
+  ${importer}
+  <div class="capture"><textarea id="capture" rows="1" placeholder="Noter quelque chose…" aria-label="Noter quelque chose" enterkeyhint="done">${esc(S.brouillons.capture || '')}</textarea>
+   <small>Entrée pour enregistrer. #famille pour la catégorie, @15/01 pour l'échéance.</small></div>
+  <div class="accueil-grille">
+   <div>
+    <section><div class="section-titre"><h2>Catégories</h2></div>
+     <div class="groupe">${CATS.map(c => `<button class="rang" data-a="go" data-v="cat-${c.id}"><span class="pastille" style="background:${c.c}"></span><span class="txt"><strong>${esc(c.nom)}</strong></span><span class="nb">${deCat(c.id).length}</span>${ic('chevD')}</button>`).join('')}<button class="rang ajout" data-a="cat-nouvelle">${ic('plus')}<span class="txt"><strong>Nouvelle catégorie</strong></span></button></div></section>
+    <section><div class="groupe">
+     <button class="rang" data-a="go" data-v="objectifs">${ic('cible')}<span class="txt"><strong>Objectifs</strong><small>${toutes.filter(n => n.objectif && n.statut !== 'fait').length} en cours</small></span>${ic('chevD')}</button>
+     <button class="rang" data-a="go" data-v="mois-${moisCle(y, m)}">${ic('euro')}<span class="txt"><strong>Budget de ${MOIS[m - 1]}</strong><small>${eur(t.d)} dépensés${prevu ? ' sur ' + eur(prevu) + ' prévus' : ''}</small></span>${ic('chevD')}</button>
+    </div></section>
+   </div>
+   <div>
+    <section><div class="section-titre"><h2>Bientôt</h2><button class="lien" data-a="go" data-v="echeances">Tout voir</button></div>
+     ${proches.length ? `<div class="groupe">${proches.slice(0, 6).map(n => rangNote(n, true)).join('')}</div>` : `<div class="groupe"><p class="vide">Rien à rendre dans les 14 jours.</p></div>`}</section>
+    <section><div class="section-titre"><h2>Modifiées récemment</h2></div>
+     ${recentes.length ? `<div class="groupe">${recentes.map(n => rangNote(n)).join('')}</div>` : `<div class="groupe"><p class="vide">Aucune note pour l'instant.</p></div>`}</section>
+   </div>
+  </div>
+  ${etatHTML()}`);
+};
+
+const rangNote = (n, ech) => `<button class="rang" data-a="ouvrir" data-v="${esc(n.id)}"><span class="pastille" style="background:${CAT(n.cat).c}"></span><span class="txt"><strong>${esc(n.titre || 'Sans titre')}</strong><small>${ech ? esc(CAT(n.cat).nom) : (fmtDate(n.maj || n.cree) + (extrait(n) ? ' · ' + extrait(n) : ''))}</small></span>${ech ? badgeEch(n, true) : etiquetteNote(n)}${ic('chevD')}</button>`;
+
+E.categorie = (mini, id) => {
+  const c = CAT(id); if (c.vue === 'argent') return E.argent(mini);
+  const l = deCat(id), vue = S.vues[id] || c.vue;
+  const tete = `<div class="titre-ecran"><span class="pastille" style="background:${c.c};width:14px;height:14px"></span><h1>${esc(c.nom)}</h1>
+   <div class="actions"><div class="vue-choix" role="group" aria-label="Affichage"><button data-a="vue" data-v="liste" aria-pressed="${vue === 'liste'}">${ic('liste')}Liste</button><button data-a="vue" data-v="tableau" aria-pressed="${vue === 'tableau'}">${ic('colonnes')}Tableau</button></div>
+   <button class="btn-rond" data-a="cat-modifier" data-v="${esc(id)}" aria-label="Modifier la catégorie" title="Modifier la catégorie">${ic('reglages')}</button>
+   <button class="btn btn-p btn-sm" data-a="nouvelle" data-v="${esc(id)}">${ic('plus')}Nouvelle</button></div></div>`;
+  let corps;
+  if (vue === 'tableau') {
+    corps = `<div class="tableau">${STATUTS.map(([s, nom]) => { const cs = l.filter(n => (n.statut || 'afaire') === s).sort((a, b) => (a.echeance || '9999').localeCompare(b.echeance || '9999') || (b.majT || 0) - (a.majT || 0));
+      return `<div class="colonne" data-statut="${s}"><h3>${etiquette(s)}<span>${cs.length}</span></h3>${cs.map(carteNote).join('') || `<p class="vide" style="padding:10px">Vide</p>`}</div>`; }).join('')}</div>`;
+  } else {
+    const tri = id === 'archives' ? l.slice().sort((a, b) => b.titre.localeCompare(a.titre)) : trierNotes(l);
+    const sel = D.notes[S.sel[id]] && D.notes[S.sel[id]].cat === id && D.notes[S.sel[id]].type === 'note' ? D.notes[S.sel[id]] : tri.find(n => n.type === 'note');
+    corps = l.length ? `<div class="split"><div class="groupe">${tri.map(n => `<button class="rang ${sel && sel.id === n.id ? 'choisi' : ''}" data-a="ouvrir" data-v="${esc(n.id)}"><span class="txt"><strong>${esc(n.titre || 'Sans titre')}</strong><small>${fmtDate(n.maj || n.cree)}${extrait(n) ? ' · ' + extrait(n) : ''}</small></span>${n.echeance && n.statut !== 'fait' ? badgeEch(n, true) : ''}${etiquetteNote(n)}</button>`).join('')}</div>
+     <div class="panneau">${sel && !mini ? editeur(sel, true) : ''}</div></div>` : `<div class="groupe"><p class="vide">Aucune note. Ajoute la première avec « Nouvelle ».</p></div>`;
+  }
+  return coquille('cat-' + id, tete + corps);
+};
+const carteNote = n => `<div class="carte-note ${n.statut === 'fait' ? 'fait' : ''}" role="link" tabindex="0" draggable="true" data-a="ouvrir" data-v="${esc(n.id)}" data-id="${esc(n.id)}">
+  <strong>${n.objectif ? '★ ' : ''}${esc(n.titre || 'Sans titre')}</strong>${extrait(n) ? `<p>${extrait(n)}</p>` : ''}
+  ${(n.echeance || progres(n)) ? `<div class="meta">${badgeEch(n, true)}${badgeCases(n)}</div>` : ''}</div>`;
+
+function editeur(n, panneau) {
+  const c = CAT(n.cat);
+  if (n.archive) return `<div class="editeur" data-note="${esc(n.id)}"><h1 class="titre-note">${esc(n.titre)}</h1>
+   <div class="meta-note">${etiquetteNote(n)}<span>Lecture seule</span>${panneau ? `<span class="esp" style="flex:1"></span><button class="btn-rond" data-a="suppr" aria-label="Supprimer l'archive">${ic('corbeille')}</button>` : ''}</div>
+   <div class="texte-archive">${esc(n.texte)}</div>
+   <p class="sources">Importée le ${fmtDate(n.cree, true)}${n.sources && n.sources.length ? ' · Source : ' + esc(n.sources.join(', ')) : ''}</p></div>`;
+  return `<div class="editeur" data-note="${esc(n.id)}">
+   <textarea class="titre-note" id="titre-note" rows="1" data-f="titre" placeholder="Titre" aria-label="Titre">${esc(n.titre)}</textarea>
+   <div class="meta-note"><div class="statuts" role="group" aria-label="Statut">${STATUTS.map(([s, nom]) => `<button data-a="statut" data-v="${s}" aria-pressed="${(n.statut || 'afaire') === s}">${nom}</button>`).join('')}</div>
+    <button class="btn-rond etoile" data-a="objectif" aria-pressed="${!!n.objectif}" aria-label="Objectif de l'année" title="Objectif de l'année">${ic('etoile')}</button>
+    ${panneau ? `<span class="esp" style="flex:1"></span><button class="btn-rond" data-a="suppr" aria-label="Supprimer la note">${ic('corbeille')}</button>` : ''}</div>
+   <div class="champs-note">
+    <div class="champ"><label for="ech-${esc(n.id)}">Échéance</label><input type="date" id="ech-${esc(n.id)}" data-f="echeance" value="${esc(n.echeance || '')}"></div>
+    <div class="champ"><label for="cat-${esc(n.id)}">Catégorie</label><select id="cat-${esc(n.id)}" data-f="cat">${CATS.map(k => `<option value="${k.id}" ${k.id === n.cat ? 'selected' : ''}>${esc(k.nom)}</option>`).join('')}</select></div>
+   </div>
+   <textarea class="texte-note" id="texte-note" data-f="texte" placeholder="Écris ici…" aria-label="Texte de la note">${esc(n.texte)}</textarea>
+   <div class="cases">${(n.liste || []).map((l, i) => `<div class="case ${l.ok ? 'ok' : ''}"><input type="checkbox" data-f="coche" data-i="${i}" ${l.ok ? 'checked' : ''} aria-label="Fait"><textarea class="case-txt" rows="1" data-f="ligne" data-i="${i}" aria-label="Ligne ${i + 1}">${esc(l.t)}</textarea><button class="btn-rond" data-a="supl" data-v="${i}" aria-label="Retirer la ligne">${ic('croix')}</button></div>`).join('')}
+    <label class="case ajout">${ic('plus')}<input type="text" id="ajout-ligne" placeholder="Ajouter une case à cocher" enterkeyhint="done"></label></div>
+   <p class="sources">Créée le ${fmtDate(n.cree, true)} · modifiée le ${fmtDate(n.maj || n.cree, true)}${n.sources && n.sources.length ? ' · Fusion de : ' + esc(n.sources.join(', ')) : ''}<br><span style="color:${c.c}">●</span> ${esc(c.nom)}</p>
+  </div>`;
+}
+
+E.note = (mini, id) => {
+  const n = D.notes[id];
+  if (!n) return `<div class="focus"><div class="focus-entete"><button class="btn-rond" data-a="retour" aria-label="Retour">${ic('gauche')}</button></div><div class="focus-corps"><div class="col"><h1>Note introuvable</h1><p>Elle a peut-être été supprimée sur un autre appareil.</p></div></div><div></div></div>`;
+  if (n.type === 'budget') return E.budget(mini, n.annee);
+  return `<div class="focus"><div class="focus-entete"><button class="btn-rond" data-a="retour" aria-label="Retour">${ic('gauche')}</button>
+   <span class="puce"><span class="pastille" style="background:${CAT(n.cat).c}"></span>${esc(CAT(n.cat).nom)}</span><span class="esp"></span>
+   <span class="enregistre">${Stock.sale.size ? 'Enregistrement…' : 'Enregistré'}</span>
+   <button class="btn-rond" data-a="suppr" aria-label="Supprimer la note">${ic('corbeille')}</button></div>
+   <div class="focus-corps"><div class="col">${editeur(n, false)}</div></div><div></div></div>`;
+};
+
+E.echeances = () => {
+  const l = notes().filter(n => n.echeance && n.statut !== 'fait').sort((a, b) => a.echeance.localeCompare(b.echeance));
+  const grp = [['En retard', n => ecart(n.echeance) < 0], ['Cette semaine', n => ecart(n.echeance) >= 0 && ecart(n.echeance) <= 7], ['Ce mois-ci', n => ecart(n.echeance) > 7 && ecart(n.echeance) <= 31], ['Plus tard', n => ecart(n.echeance) > 31]];
+  return coquille('echeances', `<div class="titre-ecran"><h1>Échéances</h1></div>
+   ${l.length ? grp.map(([t, f]) => { const g = l.filter(f); return g.length ? `<section><div class="section-titre"><h2>${t}</h2><span class="nb" style="color:var(--gris)">${g.length}</span></div><div class="groupe">${g.map(n => `<button class="rang" data-a="ouvrir" data-v="${esc(n.id)}"><span class="pastille" style="background:${CAT(n.cat).c}"></span><span class="txt"><strong>${esc(n.titre || 'Sans titre')}</strong><small>${esc(CAT(n.cat).nom)}</small></span>${badgeEch(n, true)}</button>`).join('')}</div></section>` : ''; }).join('') : `<div class="groupe"><p class="vide">Aucune échéance. Ajoute une date dans une note pour la voir ici.</p></div>`}`);
+};
+
+E.objectifs = () => {
+  const l = notes().filter(n => n.objectif).sort((a, b) => (a.statut === 'fait') - (b.statut === 'fait') || (a.echeance || '9999').localeCompare(b.echeance || '9999'));
+  return coquille('objectifs', `<div class="titre-ecran"><h1>Objectifs</h1></div>
+   <p class="sous">Les notes marquées d'une étoile. ${l.filter(n => n.statut === 'fait').length} sur ${l.length} faits.</p>
+   ${l.length ? `<div class="groupe">${l.map(n => { const p = progres(n); return `<button class="rang" data-a="ouvrir" data-v="${esc(n.id)}" style="flex-wrap:wrap"><span class="pastille" style="background:${CAT(n.cat).c}"></span><span class="txt"><strong>${esc(n.titre)}</strong><small>${esc(CAT(n.cat).nom)}${p ? ` · ${p[0]} sur ${p[1]}` : ''}</small></span>${badgeEch(n, true)}${etiquetteNote(n)}${p ? `<div class="barre" style="flex-basis:100%"><i style="width:${100 * p[0] / p[1]}%"></i></div>` : ''}</button>`; }).join('')}</div>` : `<div class="groupe"><p class="vide">Touche l'étoile dans une note pour en faire un objectif.</p></div>`}`);
+};
+
+E.chercher = () => coquille('chercher', `<div class="titre-ecran"><h1>Chercher</h1></div>
+  <input class="entree" id="q" type="search" data-f="q" placeholder="Titre, texte, case, dépense…" aria-label="Chercher" value="${esc(S.q)}" autocomplete="off">
+  <div id="resultats">${resultats()}</div>`);
+function resultats() {
+  const q = norm(S.q.trim()); if (q.length < 2) return `<p class="vide">Tape au moins deux lettres.</p>`;
+  const ns = notes().filter(n => norm([n.titre, n.texte, ...(n.liste || []).map(l => l.t)].join(' ')).includes(q));
+  const ls = []; for (const [k, l] of Object.entries(D.mois)) for (const x of l) if (norm(x.l).includes(q)) ls.push([k, x]);
+  ls.sort((a, b) => b[0].localeCompare(a[0]));
+  const total = ls.reduce((s, [, x]) => s + (x.k === 'd' ? x.e : 0), 0);
+  return `${ns.length ? `<section><div class="section-titre"><h2>Notes</h2><span style="color:var(--gris)">${ns.length}</span></div><div class="groupe">${ns.slice(0, 40).map(n => rangNote(n)).join('')}</div></section>` : ''}
+   ${ls.length ? `<section style="margin-top:20px"><div class="section-titre"><h2>Lignes de budget</h2><span style="color:var(--gris)">${ls.length} · ${eur(total)} dépensés</span></div><div class="groupe">${ls.slice(0, 40).map(([k, x]) => { const [y, m] = k.split('-'); return `<button class="ligne-b" data-a="go" data-v="mois-${k}"><span class="txt"><strong>${esc(x.l)}</strong><small>${MOIS[+m - 1]} ${y} · ${x.k === 'r' ? GR[x.g] : x.k === 's' ? 'Épargne' : x.k === 'm' ? 'Mouvement' : GD[x.g]}</small></span><b>${eur(x.e, true)}</b></button>`; }).join('')}</div></section>` : ''}
+   ${!ns.length && !ls.length ? `<p class="vide">Rien trouvé pour « ${esc(S.q)} ».</p>` : ''}`;
+}
+
+/* ----- Argent ----- */
+function totauxMois(k) {
+  const t = { r: 0, d: 0, s: 0, m: 0, gd: [0, 0, 0, 0, 0], gr: [0, 0, 0, 0, 0], n: 0 };
+  for (const l of D.mois[k] || []) { t[l.k] = (t[l.k] || 0) + l.e; if (l.k === 'd') t.gd[l.g] += l.e; if (l.k === 'r') t.gr[l.g] += l.e; t.n++; }
+  t.reste = t.r - t.d - t.s; return t;
+}
+function totauxAnnee(y) {
+  const t = { r: 0, d: 0, s: 0, gd: [0, 0, 0, 0, 0], mois: [], avec: 0 };
+  for (let m = 1; m <= 12; m++) { const tm = totauxMois(moisCle(y, m)); t.mois.push(tm); if (tm.n) t.avec++; t.r += tm.r; t.d += tm.d; t.s += tm.s; tm.gd.forEach((v, i) => t.gd[i] += v); }
+  t.reste = t.r - t.d - t.s; return t;
+}
+E.argent = mini => {
+  const tous = notes().filter(n => n.type === 'budget').sort((a, b) => b.annee - a.annee);
+  const bs = tous.filter(b => !b.archive), arch = tous.filter(b => b.archive);
+  const autres = trierNotes(deCat('argent').filter(n => n.type !== 'budget'));
+  const [y, m] = moisCourant();
+  const carte = b => {
+    const prevu = b.cibles.reduce((s, v) => s + (+v || 0), 0);
+    if (b.annee === y) { const t = totauxMois(moisCle(y, m)); const r = prevu ? t.d / prevu : 0;
+      return `<div class="carte budget-carte" role="link" tabindex="0" data-a="go" data-v="budget-${b.annee}"><h3>${esc(b.titre)}</h3><div class="ligne-chiffres"><span>${MOIS[m - 1][0].toUpperCase() + MOIS[m - 1].slice(1)} : <b>${eur(t.d)}</b> dépensés</span><span>Prévu : ${eur(prevu)}</span></div><div class="barre ${r > 1 ? 'depasse' : ''}"><i style="width:${Math.min(100, r * 100)}%"></i></div></div>`; }
+    const t = totauxAnnee(b.annee);
+    return `<div class="carte budget-carte" role="link" tabindex="0" data-a="go" data-v="budget-${b.annee}"><h3>${esc(b.titre)}</h3><div class="ligne-chiffres"><span>Entrées <b>${eur(t.r)}</b></span><span>Dépenses <b>${eur(t.d)}</b></span><span>Épargne <b>${eur(t.s)}</b></span></div></div>`;
+  };
+  return coquille('cat-argent', `<div class="titre-ecran"><span class="pastille" style="background:${CAT('argent').c};width:14px;height:14px"></span><h1>Argent</h1><div class="actions"><button class="btn btn-p btn-sm" data-a="go" data-v="mois-${moisCle(y, m)}">${ic('plus')}Ajouter une dépense</button></div></div>
+   <p class="sous">Touche « Ajouter une dépense » et écris comme dans tes notes : Courses:45 ou Zizou:25k. C'est converti et classé tout seul.</p>
+   <section><div class="section-titre"><h2>Budgets</h2></div><div style="display:grid;gap:10px">${bs.map(carte).join('') || `<div class="groupe"><p class="vide">Aucun budget.</p></div>`}
+    ${budgetDe(y) ? '' : `<div><button class="btn btn-s btn-sm" data-a="creer-budget" data-v="${y}">${ic('plus')}Créer le budget ${y}</button></div>`}</div></section>
+   ${arch.length ? `<section><div class="section-titre"><h2>Archives</h2></div><div class="groupe">${arch.map(b => { const t = totauxAnnee(b.annee); return `<button class="rang" data-a="go" data-v="budget-${b.annee}">${ic('boite')}<span class="txt"><strong>${esc(b.titre)}</strong><small>${eur(t.d)} dépensés · ${eur(t.r)} d'entrées</small></span>${ic('chevD')}</button>`; }).join('')}</div></section>` : ''}
+   <section><div class="section-titre"><h2>Notes</h2><button class="lien" data-a="nouvelle" data-v="argent">Nouvelle note</button></div>
+    ${autres.length ? `<div class="groupe">${autres.map(n => rangNote(n)).join('')}</div>` : `<div class="groupe"><p class="vide">Aucune note.</p></div>`}</section>`);
+};
+
+E.budget = (mini, annee) => {
+  const y = +annee, b = budgetDe(y);
+  if (!b) return coquille('cat-argent', `<div class="titre-ecran"><h1>Budget ${y}</h1></div><div class="groupe"><p class="vide">Pas encore de budget pour ${y}.</p></div><div><button class="btn btn-p" data-a="creer-budget" data-v="${y}">Créer le budget ${y}</button></div>`);
+  const t = totauxAnnee(y), [cy, cm] = moisCourant(), nbm = Math.max(1, t.avec);
+  const prevu = b.cibles.reduce((s, v) => s + (+v || 0), 0);
+  return coquille('cat-argent', `<div class="titre-ecran"><button class="btn-rond" data-a="go" data-v="cat-argent" aria-label="Retour à Argent">${ic('gauche')}</button><h1>${esc(b.titre)}</h1></div>
+   <div class="chiffres"><div class="chiffre"><span>Entrées</span><b>${eur(t.r)}</b></div><div class="chiffre"><span>Dépenses</span><b>${eur(t.d)}</b></div><div class="chiffre"><span>Épargne</span><b>${eur(t.s)}</b></div><div class="chiffre"><span>Reste</span><b class="${t.reste < 0 ? 'neg' : ''}">${eur(t.reste)}</b></div></div>
+   <section><div class="section-titre"><h2>Par groupe, en moyenne par mois</h2>${b.archive ? '' : `<button class="lien" data-a="cibles">${S.editCibles ? 'Fermer' : 'Modifier le budget'}</button>`}</div>
+    ${S.editCibles ? `<div class="carte cibles">${GD.map((g, i) => `<div class="champ"><label for="cible-${i}">${g}</label><input id="cible-${i}" type="number" inputmode="decimal" min="0" step="10" data-f="cible" data-i="${i}" value="${+b.cibles[i] || 0}"></div>`).join('')}<div class="champ"><label for="cible-ep">Épargne</label><input id="cible-ep" type="number" inputmode="decimal" min="0" step="10" data-f="cible" data-i="ep" value="${+b.epargne || 0}"></div></div>` : ''}
+    <div class="groupe">${GD.map((g, i) => { const moy = t.gd[i] / nbm, c = +b.cibles[i] || 0, r = c ? moy / c : 0;
+      if (!c) { const part = t.d ? t.gd[i] / t.d : 0; return `<div class="grp-ligne"><strong><span class="pastille" style="background:${GD_C[i]}"></span>${g}</strong><span><b>${eur(moy)}</b> · ${Math.round(part * 100)} %</span><div class="barre"><i style="width:${part * 100}%;background:${GD_C[i]}"></i></div></div>`; }
+      return `<div class="grp-ligne"><strong><span class="pastille" style="background:${GD_C[i]}"></span>${g}</strong><span><b>${eur(moy)}</b> / ${eur(c)}</span><div class="barre ${r > 1 ? 'depasse' : ''}"><i style="width:${Math.min(100, r * 100)}%;background:${r > 1 ? '' : GD_C[i]}"></i></div></div>`; }).join('')}
+     <div class="grp-ligne"><strong>Total</strong><span><b>${eur(t.d / nbm)}</b> / ${eur(prevu)}</span></div></div>
+    <p class="sous" style="margin-top:8px">Moyenne sur ${t.avec || 0} mois notés. Budget par mois : ${eur(prevu)} de dépenses et ${eur(b.epargne)} d'épargne.</p></section>
+   <section><div class="section-titre"><h2>Mois par mois</h2></div><div class="groupe">${t.mois.map((tm, i) => `<button class="mois-ligne ${y === cy && i + 1 === cm ? 'courant' : ''} ${tm.n ? '' : 'vide-m'}" data-a="go" data-v="mois-${moisCle(y, i + 1)}"><strong>${MOIS[i]}</strong><span class="d">${tm.n ? eur(tm.d) + ' dépensés' : 'Rien de noté'}</span><span class="r ${tm.reste < 0 ? 'neg' : ''}">${tm.n ? (tm.reste < 0 ? '' : '+') + eur(tm.reste) : ''}</span></button>`).join('')}</div></section>`);
+};
+
+E.mois = (mini, k) => {
+  const [y, m] = k.split('-').map(Number); const b = budgetDe(y); const t = totauxMois(k); const L = D.mois[k] || [];
+  const prec = m === 1 ? moisCle(y - 1, 12) : moisCle(y, m - 1), suiv = m === 12 ? moisCle(y + 1, 1) : moisCle(y, m + 1);
+  const ligne = x => `<button class="ligne-b" data-a="ligne" data-v="${esc(x.id)}"><span class="txt"><strong>${esc(x.l)}</strong>${/k|K|M|m\d|f\b/.test(x.v) ? `<small>${esc(x.v)}</small>` : ''}</span><b>${eur(x.e, true)}</b></button>${S.ligne === x.id ? editLigne(x) : ''}`;
+  const bloc = (titre, lignes, couleur, droite) => lignes.length ? `<div class="bloc-groupe"><div class="tete">${couleur ? `<span class="pastille" style="background:${couleur}"></span>` : ''}<h3>${titre}</h3><span>${droite}</span></div><div class="groupe">${lignes.map(ligne).join('')}</div></div>` : '';
+  return coquille('cat-argent', `<div class="titre-ecran"><button class="btn-rond" data-a="go" data-v="budget-${y}" aria-label="Retour au budget ${y}">${ic('gauche')}</button><h1>${MOIS[m - 1][0].toUpperCase() + MOIS[m - 1].slice(1)} ${y}</h1>
+    <div class="nav-mois"><button class="btn-rond" data-a="go" data-v="mois-${prec}" aria-label="Mois précédent">${ic('gauche')}</button><button class="btn-rond" data-a="go" data-v="mois-${suiv}" aria-label="Mois suivant">${ic('droite')}</button></div></div>
+   <div class="chiffres"><div class="chiffre"><span>Entrées</span><b>${eur(t.r)}</b></div><div class="chiffre"><span>Dépenses</span><b>${eur(t.d)}</b></div><div class="chiffre"><span>Épargne</span><b>${eur(t.s)}</b></div><div class="chiffre"><span>Reste</span><b class="${t.reste < 0 ? 'neg' : ''}">${eur(t.reste)}</b></div></div>
+   <div class="saisie"><textarea id="saisie" rows="1" placeholder="Courses:45  ou  Zizou:25k" aria-label="Nouvelle ligne de budget" enterkeyhint="done">${esc(S.brouillons.saisie || '')}</textarea>
+    <div class="rangee" role="group" aria-label="Type de ligne">${[['', 'Auto'], ['d', 'Dépense'], ['r', 'Entrée'], ['s', 'Épargne']].map(([v, n]) => `<button class="choix" data-a="kind" data-v="${v}" aria-pressed="${S.kind === v}">${n}</button>`).join('')}</div>
+    <small>Écris comme dans tes notes : k = mille FCFA, M = million, converti au taux fixe. Colle plusieurs lignes d'un coup si tu veux.</small></div>
+   ${L.length ? '' : `<div class="groupe"><p class="vide">Rien de noté en ${MOIS[m - 1]}.</p></div>`}
+   ${bloc('Entrées', L.filter(x => x.k === 'r'), '', eur(t.r))}
+   ${GD.map((g, i) => bloc(g, L.filter(x => x.k === 'd' && x.g === i), GD_C[i], eur(t.gd[i]) + (b && +b.cibles[i] ? ' sur ' + eur(+b.cibles[i]) : ''))).join('')}
+   ${bloc('Épargne', L.filter(x => x.k === 's'), '', eur(t.s) + (b && b.epargne ? ' sur ' + eur(b.epargne) : ''))}
+   ${bloc('Repris sur l\'épargne ou prêté (hors totaux)', L.filter(x => x.k === 'm'), '', eur(t.m))}`);
+};
+function editLigne(x) {
+  const val = x.k + (x.k === 's' || x.k === 'm' ? 0 : x.g);
+  return `<div class="edit-ligne"><div class="rangee"><div class="champ"><label for="el-l">Libellé</label><input id="el-l" data-f="el-l" value="${esc(x.l)}"></div><div class="champ"><label for="el-e">Montant (€)</label><input id="el-e" type="number" step="0.01" inputmode="decimal" data-f="el-e" value="${x.e}"></div></div>
+   <div class="champ"><label for="el-g">Classement</label><select id="el-g" data-f="el-g">
+    <optgroup label="Dépense">${GD.map((g, i) => `<option value="d${i}" ${val === 'd' + i ? 'selected' : ''}>${g}</option>`).join('')}</optgroup>
+    <optgroup label="Entrée">${GR.map((g, i) => `<option value="r${i}" ${val === 'r' + i ? 'selected' : ''}>${g}</option>`).join('')}</optgroup>
+    <option value="s0" ${val === 's0' ? 'selected' : ''}>Épargne</option><option value="m0" ${val === 'm0' ? 'selected' : ''}>Repris sur l'épargne ou prêté (hors totaux)</option></select></div>
+   <div class="actions"><button class="btn btn-t btn-sm" data-a="suppr-ligne" data-v="${esc(x.id)}">${ic('corbeille')}Supprimer</button><button class="btn btn-s btn-sm" data-a="ligne" data-v="">Fermer</button></div></div>`;
+}
+
+/* ----- Compte ----- */
+E.importer = () => {
+  const imp = Stock.import;
+  if (S.importType === 'archives') return `<div class="focus"><div class="focus-entete"><button class="btn-rond" data-a="go" data-v="accueil" aria-label="Retour">${ic('gauche')}</button></div>
+  <div class="focus-corps"><div class="col"><h1 style="font:700 1.9rem/1.15 var(--titre)">Importer tes archives</h1>
+   <p>Tes anciennes notes, pour les garder sous la main sans encombrer tes catégories. Tout va dans la catégorie Archives, en lecture seule.</p>
+   <div class="groupe">${[['Dépenses 2022 à 2026', 'Tes 5 notes iPhone de dépenses, telles que tu les avais écrites'], ['Projets et notes, Planning 2026', 'Ta note iPhone et ton tableau d\'objectifs d\'origine'], ['Budgets 2022 à 2025', '1 654 lignes classées en 5 groupes, mois par mois, et cherchables']].map(([a, b]) => `<div class="rang"><span class="txt"><strong>${a}</strong><small style="white-space:normal">${b}</small></span></div>`).join('')}</div>
+   ${imp ? `<div class="carte" style="display:grid;gap:10px"><strong>Import en cours : <span id="progression">${imp.fait} sur ${imp.total}</span></strong><div class="barre"><i id="barre-import" style="width:${100 * imp.fait / imp.total}%"></i></div></div>` : ''}
+  </div></div>
+  <div class="focus-pied"><div class="col"><button class="btn btn-p" data-a="importer" ${imp ? 'disabled' : ''}>${imp ? 'Import en cours…' : 'Importer les archives'}</button></div></div></div>`;
+  return `<div class="focus"><div class="focus-entete"><button class="btn-rond" data-a="go" data-v="accueil" aria-label="Retour">${ic('gauche')}</button></div>
+  <div class="focus-corps"><div class="col"><h1 style="font:700 1.9rem/1.15 var(--titre)">Importer tes notes</h1>
+   <p>Trois sources regroupées : tes notes iPhone, ton tableau Trello (la capture « Planning 2019 – 2025 ») et ton fichier « Planning 2026 ». Les doublons sont fusionnés en une seule note, qui indique d'où elle vient.</p>
+   <div class="groupe">${[['59 notes', 'Rangées dans 8 catégories, avec leurs échéances et leurs cases à cocher'], ['Budget 2026', '594 lignes de ton fichier « Dépenses 2026 », classées en 5 groupes'], ['Budget 2027', 'Vide, prêt pour demain, avec les montants de ta note « Discipline finance »'], ['Ton dictionnaire', '700 libellés de 5 ans de dépenses, pour classer seul ce que tu tapes']].map(([a, b]) => `<div class="rang"><span class="txt"><strong>${a}</strong><small style="white-space:normal">${b}</small></span></div>`).join('')}</div>
+   <p class="sous" style="margin-top:0">${Stock.mode === 'claude' ? 'Tout va dans ta base privée : personne d\'autre ne la voit.' : 'Tout reste sur cet appareil.'} Relancer l'import remplace les notes importées, sans doublons.</p>
+   ${imp ? `<div class="carte" style="display:grid;gap:10px"><strong>Import en cours : <span id="progression">${imp.fait} sur ${imp.total}</span></strong><div class="barre"><i id="barre-import" style="width:${100 * imp.fait / imp.total}%"></i></div></div>` : ''}
+  </div></div>
+  <div class="focus-pied"><div class="col"><button class="btn btn-p" data-a="importer" ${imp ? 'disabled' : ''}>${imp ? 'Import en cours…' : 'Importer mes notes'}</button></div></div></div>`;
+};
+
+E.reglages = () => coquille('reglages', `<div class="titre-ecran"><h1>Réglages</h1></div>
+  <section><div class="section-titre"><h2>Apparence</h2></div><div class="carte" style="display:grid;gap:14px">
+   <div class="rangee-doc">${[['light', 'Clair'], ['dark', 'Sombre'], ['auto', 'Comme l\'appareil']].map(([k, n]) => `<button class="btn btn-sm ${S.theme === k ? 'btn-p' : 'btn-s'}" data-a="theme" data-v="${k}">${n}</button>`).join('')}</div>
+   <div class="rangee-doc"><span style="flex:1;min-width:200px">Barre du prototype en haut de l'écran</span><button class="btn btn-sm ${S.atelier ? 'btn-p' : 'btn-s'}" data-a="atelier" data-v="1">Afficher</button><button class="btn btn-sm ${!S.atelier ? 'btn-p' : 'btn-s'}" data-a="atelier" data-v="0">Masquer</button></div></div></section>
+  <section><div class="section-titre"><h2>Tes données</h2></div><div class="carte" style="display:grid;gap:14px">
+   ${etatHTML()}
+   <p style="font-size:16px">${notes().filter(n => n.type === 'note').length} notes, ${notes().filter(n => n.type === 'budget').length} budgets, ${Object.values(D.mois).reduce((s, l) => s + l.length, 0)} lignes de budget.</p>
+   <div class="rangee-doc"><button class="btn btn-s btn-sm" data-a="copier">${ic('copier')}Copier une sauvegarde</button>
+    <label class="btn btn-s btn-sm" for="fichier">Importer une sauvegarde</label><input type="file" id="fichier" accept=".json,application/json" hidden>
+    <button class="btn btn-s btn-sm" data-a="voir-import" data-v="notes">Importer mes notes d'origine</button>
+    <button class="btn btn-s btn-sm" data-a="voir-import" data-v="archives">Importer les archives 2022-2026</button></div>
+   <p class="sous" style="margin-top:0">La sauvegarde est un texte JSON : colle-le dans une note ou un fichier sur iCloud Drive ou Google Drive.</p></div></section>
+  <section><div class="section-titre"><h2>iCloud et Google Drive</h2></div><div class="carte" style="display:grid;gap:8px;font-size:16px">
+   <p>Prochaine version, hébergée sur ton serveur : une sauvegarde automatique chaque nuit vers Google Drive, et vers iCloud Drive grâce à l'appli Raccourcis de l'iPhone. L'appli iOS enregistrera ensuite directement dans iCloud.</p></div></section>
+  <section><div class="carte" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px">Effacer toutes les notes et les budgets</span><button class="btn btn-r btn-sm" data-a="effacer">${ic('corbeille')}Tout effacer</button></div></section>`);
+
+E.connexion = () => `<div class="focus"><div class="focus-entete"><span class="logo" style="padding-left:8px">${LOGO}MemoMe</span></div>
+  <div class="focus-corps"><div class="col" style="max-width:440px;padding-top:12cqi"><h1 style="font:700 2rem/1.1 var(--titre)">Connexion</h1>
+   <p style="color:var(--gris)">Version hébergée sur ton serveur. Un seul compte : le tien.</p>
+   <div class="champ"><label for="mdp">Mot de passe</label><input id="mdp" type="password" autocomplete="current-password"></div>
+   <label class="case"><input type="checkbox" checked> Rester connecté sur cet appareil</label></div></div>
+  <div class="focus-pied"><div class="col"><button class="btn btn-p" data-a="go" data-v="accueil">Se connecter</button></div></div></div>`;
+
+E.charte = () => `<div class="doc"><h1>Charte de l'interface</h1>
+ <p>Sobre comme une appli de notes : fond papier, encre presque noire, un jaune surligneur pour l'action principale. Police du système (San Francisco sur iPhone, Segoe UI sur Windows) : rapide, lisible, rien à charger.</p>
+ <section><h2>Couleurs</h2><div class="palette">${[['Surligneur', '#F2C230', 'bouton principal'], ['Encre', '#1B1A17', 'texte'], ['Papier', '#F4F3EF', 'fond'], ['Surface', '#FFFFFF', 'cartes'], ['Gris', '#6B675F', 'texte secondaire'], ['Trait', '#E4E1DA', 'séparateurs'], ['Retard', '#B8382A', 'toujours avec une icône'], ['Fait', '#2D7A4B', 'toujours avec une icône']].map(([n, h, u]) => `<div class="nuance"><i style="background:${h}"></i><div><b>${n}</b><code>${h}</code><span style="color:var(--gris)">${u}</span></div></div>`).join('')}</div></section>
+ <section><h2>Catégories</h2><div class="rangee-doc">${CATS.map(c => `<span class="puce"><span class="pastille" style="background:${c.c}"></span>${esc(c.nom)}</span>`).join('')}</div></section>
+ <section><h2>Groupes de dépenses</h2><div class="rangee-doc">${GD.map((g, i) => `<span class="puce"><span class="pastille" style="background:${GD_C[i]}"></span>${g}</span>`).join('')}</div></section>
+ <section><h2>Texte</h2><div class="carte" style="display:grid;gap:10px"><h1 style="font:700 2.3rem/1.1 var(--titre)">Titre d'écran, 37 px</h1><h2 style="margin:0">Titre de section, 20 px</h2><p>Texte de note, 18 px. Une phrase courte, au présent.</p><p style="color:var(--gris);font-size:14.5px">Texte secondaire, 14,5 px : dates, catégories.</p></div></section>
+ <section><h2>Boutons</h2><div class="rangee-doc"><button class="btn btn-p">Importer mes notes</button><button class="btn btn-s">Copier une sauvegarde</button><button class="btn btn-t">Fermer</button><button class="btn btn-r">Tout effacer</button></div></section>
+ <section><h2>Repères</h2><div class="rangee-doc"><span class="puce retard">${ic('alerte')}En retard · 15 janv.</span><span class="puce bientot">${ic('horloge')}Dans 3 jours</span><span class="puce">${ic('calendrier')}30 sept. 2027</span><span class="puce fait">${ic('cases')}4 sur 4</span><span class="puce">${ic('cases')}1 sur 3</span></div></section>
+ <section><h2>Règles</h2><ul class="regles-liste">${['Une action principale par écran, en jaune surligneur.', 'Aucun surtitre en capitales, aucune icône décorative : les icônes servent à naviguer ou à signaler.', 'Le rouge et le vert vont toujours avec une icône (retard, fait).', 'Texte de note à 18 px, zones à toucher de 44 px au moins.', 'Tout s\'enregistre seul pendant la frappe : pas de bouton Enregistrer.', 'Les montants se tapent comme dans les notes : « Courses:45 », « Zizou:25k ».'].map(t => `<li>${t}</li>`).join('')}</ul></section></div>`;
+
+/* Planche : chaque écran en vignettes mobile + ordinateur, rendues avec le vrai code */
+const GROUPES = [
+  ['Noter', [['accueil', 'Accueil'], ['cat-perso', 'Catégorie en tableau'], ['cat-idees', 'Catégorie en liste'], ['note-appartement', 'Note'], ['echeances', 'Échéances'], ['objectifs', 'Objectifs'], ['chercher', 'Chercher'], ['cat-archives', 'Archives']]],
+  ['Argent', [['cat-argent', 'Argent'], ['budget-2026', 'Budget de l\'année'], ['mois-2026-10', 'Mois et saisie rapide']]],
+  ['Compte', [['importer', 'Import des notes'], ['reglages', 'Réglages'], ['connexion', 'Connexion (version hébergée, plus tard)']]],
+];
+E.planche = () => `<div class="doc"><h1>Tous les écrans</h1>
+ ${GROUPES.map(([g, l]) => `<section><h2>${g}</h2><div class="ecrans">${l.map(([id, n]) => `<div class="ecran-carte" role="link" tabindex="0" data-a="go" data-v="${id}"><h3>${n}</h3><div class="vignettes"><div class="vign m" inert><div class="vp">${rendre(id, true)}</div></div><div class="vign d" inert><div class="vp">${rendre(id, true)}</div></div></div></div>`).join('')}</div></section>`).join('')}</div>`;
+
+const ECRANS = [['planche', 'Tous les écrans'], ['charte', 'Charte'], ...GROUPES.flatMap(g => g[1])];
+const DOCS = ['planche', 'charte'];
+const FIXES = ['accueil', 'echeances', 'objectifs', 'chercher', 'reglages', 'importer', 'connexion', 'planche', 'charte'];
+const valide = h => FIXES.includes(h) || /^(cat-[a-z0-9-]+|note-[a-z0-9-]+|budget-\d{4}|mois-\d{4}-\d{2})$/.test(h);
+function rendre(id, mini) {
+  let m;
+  if ((m = /^cat-([a-z0-9-]+)$/.exec(id))) return E.categorie(mini, m[1]);
+  if ((m = /^note-(.+)$/.exec(id))) return E.note(mini, m[1]);
+  if ((m = /^budget-(\d{4})$/.exec(id))) return E.budget(mini, m[1]);
+  if ((m = /^mois-(\d{4}-\d{2})$/.exec(id))) return E.mois(mini, m[1]);
+  return (E[id] || E.accueil)(mini);
+}
+
+/* ===== Montage et routage (hash simple : #nom) ===== */
+const scene = document.getElementById('scene'), choix = document.getElementById('choix-ecran');
+choix.innerHTML = ECRANS.map(([id, n]) => `<option value="${id}">${n}</option>`).join('');
+let ecran = 'accueil', ouverte = null;
+const modaleHTML = () => S.modale ? `<div class="voile"><div class="modale" role="dialog" aria-modal="true" aria-labelledby="m-titre"><h2 id="m-titre">${esc(S.modale.titre)}</h2><p>${esc(S.modale.texte)}</p><div class="actions"><button class="btn btn-s btn-sm" data-a="fermer-modale">Annuler</button><button class="btn btn-r btn-sm" data-a="confirmer" data-v="${esc(S.modale.action)}">${esc(S.modale.ok)}</button></div></div></div>` : '';
+const catModaleHTML = () => {
+  const m = S.catEdit; if (!m) return '';
+  const existe = !!(m.id && CATS.some(c => c.id === m.id));
+  return `<div class="voile"><div class="modale" role="dialog" aria-modal="true" aria-labelledby="mc-titre"><h2 id="mc-titre">${existe ? 'Modifier la catégorie' : 'Nouvelle catégorie'}</h2>
+   <div class="champ"><label for="cat-nom">Nom</label><input id="cat-nom" data-f="cat-nom" value="${esc(m.nom)}" placeholder="Par exemple : Santé, Voyages, Maison" autocomplete="off" enterkeyhint="done"></div>
+   <div class="champ"><span class="lab">Couleur</span><div class="nuancier" role="group" aria-label="Couleur">${COULEURS.map((c, i) => `<button class="nuance-btn" data-a="cat-couleur" data-v="${c}" style="background:${c}" aria-label="Couleur ${i + 1}" aria-pressed="${m.c === c}"></button>`).join('')}</div></div>
+   ${m.id === 'argent' ? '' : `<div class="champ"><span class="lab">Affichage</span><div><div class="statuts" role="group" aria-label="Affichage">${[['liste', 'Liste'], ['tableau', 'Tableau']].map(([v, t]) => `<button data-a="cat-vue" data-v="${v}" aria-pressed="${m.vue === v}">${t}</button>`).join('')}</div></div><small style="color:var(--gris);font-size:14px">${m.vue === 'tableau' ? 'Colonnes À faire, En cours, Fait, comme Trello.' : 'Une note sous l\'autre, comme Notes.'}</small></div>`}
+   ${m.erreur ? `<p style="color:var(--erreur)">${esc(m.erreur)}</p>` : ''}
+   <div class="actions">${existe && !CATS_FIXES.includes(m.id) ? `<button class="btn btn-t btn-sm" data-a="cat-suppr" style="margin-right:auto">${ic('corbeille')}Supprimer</button>` : ''}<button class="btn btn-s btn-sm" data-a="cat-fermer">Annuler</button><button class="btn btn-p btn-sm" data-a="cat-enregistrer">${existe ? 'Enregistrer' : 'Créer'}</button></div></div></div>`;
+};
+function enregistrerCat() {
+  const m = S.catEdit; if (!m) return;
+  const nom = (m.nom || '').trim().replace(/\s+/g, ' ');
+  if (!nom) { m.erreur = 'Donne un nom à la catégorie.'; S.focus = '#cat-nom'; monter(true); return; }
+  if (CATS.some(c => c.id !== m.id && cle(c.nom) === cle(nom))) { m.erreur = 'Une catégorie porte déjà ce nom.'; S.focus = '#cat-nom'; monter(true); return; }
+  let c = m.id && CATS.find(c => c.id === m.id), neuve = false;
+  if (c) { c.nom = nom; c.c = m.c; if (c.id !== 'argent') c.vue = m.vue; }
+  else { c = { id: (cle(nom).slice(0, 24) || 'cat') + '-' + Math.random().toString(36).slice(2, 5), nom, c: m.c, vue: m.vue }; CATS.push(c); neuve = true; }
+  S.catEdit = null; Stock.sauverCats();
+  if (neuve) { S.toast = `Catégorie « ${nom} » créée`; aller('cat-' + c.id); setTimeout(() => { S.toast = ''; scene.querySelector('.toast')?.remove(); }, 2200); }
+  else toast('Catégorie enregistrée');
+}
+function monter(garder) {
+  const h = location.hash.slice(1);
+  ecran = valide(h) ? h : 'accueil';
+  // une note neuve laissée vide disparaît
+  const idOuverte = (/^note-(.+)$/.exec(ecran) || [])[1] || null;
+  if (ouverte && ouverte !== idOuverte && estVide(D.notes[ouverte])) { const n = D.notes[ouverte]; delete D.notes[ouverte]; if (!n.neuve) Stock.supprimerNote(ouverte); }
+  ouverte = idOuverte;
+  for (const n of notes()) if (n.neuve && estVide(n) && n.id !== idOuverte && !(ecran === 'cat-' + n.cat && S.sel[n.cat] === n.id)) delete D.notes[n.id];
+  choix.value = ECRANS.some(e => e[0] === ecran) ? ecran : '';
+  const mode = DOCS.includes(ecran) ? 'doc' : innerWidth < 760 ? 'natif' : S.appareil;
+  const ancien = scene.querySelector('.principal, .focus-corps, .vp'), pos = garder && ancien ? ancien.scrollTop : 0;
+  const tab = scene.querySelector('.tableau'), posT = garder && tab ? tab.scrollLeft : 0;
+  scene.className = 'scene mode-' + mode;
+  const html = rendre(ecran, false) + modaleHTML() + catModaleHTML() + (S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : '');
+  scene.innerHTML = mode === 'doc' ? html : mode === 'mobile' ? `<div class="telephone"><div class="vp">${html}</div></div>` : `<div class="vp">${html}</div>`;
+  const n = scene.querySelector('.principal, .focus-corps, .vp'); if (garder && n) n.scrollTop = pos;
+  const t2 = scene.querySelector('.tableau'); if (t2 && posT) t2.scrollLeft = posT;
+  [['btn-mobile', S.appareil === 'mobile'], ['btn-desktop', S.appareil === 'desktop'], ['btn-clair', themeEffectif() === 'light'], ['btn-sombre', themeEffectif() === 'dark']].forEach(([id, v]) => document.getElementById(id).setAttribute('aria-pressed', v));
+  scene.querySelectorAll('textarea').forEach(ajuster);
+  if (S.focus) { const f = scene.querySelector(S.focus); if (f) { f.focus(); if (f.setSelectionRange && f.value != null && f.type !== 'number') f.setSelectionRange(f.value.length, f.value.length); } S.focus = null; }
+}
+/* Hauteur des zones de texte quand le navigateur ne sait pas le faire seul (anciens Safari) */
+const tailleAuto = CSS.supports && CSS.supports('field-sizing', 'content');
+function ajuster(t) { if (tailleAuto || !t || t.closest('.vign')) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+/* Rafraîchir sans casser une saisie en cours */
+function rafraichir() {
+  const a = document.activeElement;
+  if (a && scene.contains(a) && a.matches('input, textarea, select') && a.id !== 'q') { afficherEtat(); return; }
+  monter(true);
+}
+const aller = id => { if (location.hash.slice(1) === id) monter(); else location.hash = id; };
+function toast(m) { S.toast = m; monter(true); clearTimeout(toast.t); toast.t = setTimeout(() => { S.toast = ''; scene.querySelector('.toast')?.remove(); }, 2200); }
+const noteActive = el => { const ed = el.closest('[data-note]'); return ed ? D.notes[ed.dataset.note] : D.notes[ouverte]; };
+const largeur = () => (scene.querySelector('.vp') || scene).clientWidth;
+function ouvrirNote(id) {
+  const n = D.notes[id]; if (!n) return;
+  if (n.type === 'budget') return aller('budget-' + n.annee);
+  const c = CAT(n.cat), vue = S.vues[n.cat] || c.vue;
+  if (ecran === 'cat-' + n.cat && vue === 'liste' && largeur() >= 900) { S.sel[n.cat] = id; monter(true); return; }
+  aller('note-' + id);
+}
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
+  const a = el.dataset.a, v = el.dataset.v;
+  if (a === 'go') aller(v);
+  if (a === 'retour') { if (history.length > 1) history.back(); else aller('accueil'); }
+  if (a === 'appareil') { S.appareil = v; memo(); monter(); }
+  if (a === 'theme') { S.theme = v; memo(); appliquerTheme(); monter(true); }
+  if (a === 'atelier') { S.atelier = v === '1'; memo(); appliquerTheme(); monter(true); }
+  if (a === 'vue') { const id = ecran.slice(4); S.vues[id] = v; memo(); monter(true); }
+  if (a === 'ouvrir') ouvrirNote(v);
+  if (a === 'nouvelle') { const n = noteNeuve(v || 'notes'); n.neuve = true; S.focus = '#titre-note'; S.sel[n.cat] = n.id;
+    if (ecran === 'cat-' + n.cat && (S.vues[n.cat] || CAT(n.cat).vue) === 'liste' && largeur() >= 900) monter(true); else aller('note-' + n.id); }
+  if (a === 'statut') { const n = noteActive(el); if (n) { n.statut = v; toucher(n); monter(true); } }
+  if (a === 'objectif') { const n = noteActive(el); if (n) { n.objectif = !n.objectif; toucher(n); monter(true); } }
+  if (a === 'supl') { const n = noteActive(el); if (n) { n.liste.splice(+v, 1); toucher(n); monter(true); } }
+  if (a === 'suppr') { const n = noteActive(el); if (n) { S.modale = { titre: 'Supprimer cette note ?', texte: `« ${n.titre || 'Sans titre'} » sera supprimée de tous tes appareils. Ce n'est pas réversible.`, ok: 'Supprimer', action: 'suppr:' + n.id }; monter(true); } }
+  if (a === 'fermer-modale') { S.modale = null; monter(true); }
+  if (a === 'confirmer') { S.modale = null;
+    if (v.startsWith('suppr:')) { const id = v.slice(6), n = D.notes[id]; Stock.supprimerNote(id); if (ecran === 'note-' + id) { ouverte = null; aller('cat-' + (n ? n.cat : 'notes')); } else monter(true); toast('Note supprimée'); }
+    if (v.startsWith('suppr-cat:')) { const id = v.slice(10); if (!CATS_FIXES.includes(id)) { for (const n of deCat(id)) { n.cat = 'notes'; toucher(n); } const i = CATS.findIndex(c => c.id === id); if (i >= 0) CATS.splice(i, 1); Stock.sauverCats(); if (ecran === 'cat-' + id) aller('accueil'); toast('Catégorie supprimée'); } }
+    if (v === 'effacer') { for (const id of Object.keys(D.notes)) Stock.supprimerNote(id); for (const k of Object.keys(D.mois)) { delete D.mois[k]; Stock.sauverMois(k); } Stock.etat = 'vide'; toast('Tout est effacé'); }
+    if (v === 'remplacer' && S.aImporter) { const src = S.aImporter; S.aImporter = null; Stock.importer(src); aller('importer'); } }
+  if (a === 'effacer') { S.modale = { titre: 'Tout effacer ?', texte: 'Toutes les notes et tous les budgets seront supprimés de tous tes appareils. Copie une sauvegarde avant si tu veux pouvoir revenir en arrière.', ok: 'Tout effacer', action: 'effacer' }; monter(true); }
+  if (a === 'importer') Stock.importer(null, S.importType || 'notes');
+  if (a === 'kind') { S.kind = v; monter(true); S.focus = '#saisie'; }
+  if (a === 'ligne') { S.ligne = S.ligne === v || !v ? null : v; monter(true); }
+  if (a === 'suppr-ligne') { const k = ecran.slice(5); D.mois[k] = (D.mois[k] || []).filter(x => x.id !== v); if (!D.mois[k].length) delete D.mois[k]; S.ligne = null; Stock.sauverMois(k); toast('Ligne supprimée'); }
+  if (a === 'cibles') { S.editCibles = !S.editCibles; monter(true); }
+  if (a === 'creer-budget') { const y = +v, prev = budgetDe(y - 1); const b = { id: 'budget-' + y, type: 'budget', cat: 'argent', titre: 'Budget ' + y, annee: y, cibles: prev ? prev.cibles.slice() : [0, 0, 0, 0, 0], epargne: prev ? prev.epargne : 0, statut: 'encours', objectif: false, texte: '', liste: [], echeance: null, sources: [], cree: auj(), maj: auj(), majT: Date.now() }; D.notes[b.id] = b; Stock.sauverNote(b.id); aller('budget-' + y); }
+  if (a === 'depense') { const [y, m] = moisCourant(); S.focus = '#saisie'; aller('mois-' + moisCle(y, m)); }
+  if (a === 'importer-direct') { S.importType = 'notes'; aller('importer'); Stock.importer(null, 'notes'); }
+  if (a === 'importer-archives') { S.importType = 'archives'; aller('importer'); Stock.importer(null, 'archives'); }
+  if (a === 'voir-import') { S.importType = v; aller('importer'); }
+  if (a === 'cat-nouvelle') { const libre = COULEURS.find(c => !CATS.some(k => k.c === c)) || COULEURS[0]; S.catEdit = { id: null, nom: '', c: libre, vue: 'tableau' }; S.focus = '#cat-nom'; monter(true); }
+  if (a === 'cat-modifier') { const c = CAT(v); S.catEdit = { id: c.id, nom: c.nom, c: c.c, vue: c.vue }; S.focus = '#cat-nom'; monter(true); }
+  if (a === 'cat-couleur' && S.catEdit) { S.catEdit.c = v; monter(true); }
+  if (a === 'cat-vue' && S.catEdit) { S.catEdit.vue = v; monter(true); }
+  if (a === 'cat-fermer') { S.catEdit = null; monter(true); }
+  if (a === 'cat-enregistrer') enregistrerCat();
+  if (a === 'cat-suppr' && S.catEdit) { const c = CAT(S.catEdit.id), n = deCat(c.id).length; S.catEdit = null;
+    S.modale = { titre: `Supprimer « ${c.nom} » ?`, texte: n > 1 ? `Ses ${n} notes iront dans Notes rapides. Elles ne sont pas supprimées.` : n === 1 ? 'Sa note ira dans Notes rapides. Elle n\'est pas supprimée.' : 'La catégorie est vide.', ok: 'Supprimer la catégorie', action: 'suppr-cat:' + c.id }; monter(true); }
+  if (a === 'copier') { const txt = JSON.stringify({ version: 1, exporte: new Date().toISOString(), cats: CATS, notes: notes(), mois: D.mois }, null, 1);
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Sauvegarde copiée'), () => toast('Copie refusée par le navigateur')); }
+});
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if ((e.key === 'Enter' || e.key === ' ') && t.matches('.ecran-carte, .carte-note, .budget-carte') && t === document.activeElement && !t.matches('input, textarea')) { e.preventDefault(); t.click(); return; }
+  if (e.key === 'Escape' && (S.modale || S.catEdit)) { S.modale = null; S.catEdit = null; monter(true); return; }
+  if (e.key === 'Enter' && t.id === 'cat-nom') { e.preventDefault(); enregistrerCat(); return; }
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+  if (t.id === 'capture') { e.preventDefault(); const n = capturer(t.value); if (n) { S.brouillons.capture = ''; toast(`Ajoutée dans ${CAT(n.cat).nom}`); S.focus = '#capture'; monter(true); } }
+  if (t.id === 'saisie') { e.preventDefault(); ajouterLignes(t.value); }
+  if (t.id === 'titre-note') { e.preventDefault(); scene.querySelector('#texte-note')?.focus(); }
+  if (t.id === 'ajout-ligne') { e.preventDefault(); const n = noteActive(t); const v = t.value.trim(); if (n && v) { n.liste.push({ t: v, ok: false }); toucher(n); S.focus = '#ajout-ligne'; monter(true); } }
+  if (t.classList.contains('case-txt')) { e.preventDefault(); scene.querySelector('#ajout-ligne')?.focus(); }
+});
+function ajouterLignes(txt) {
+  const k = ecran.slice(5); const lignes = txt.split(/\n/).map(l => l.trim()).filter(Boolean);
+  let ok = 0, rate = [];
+  for (const brut of lignes) {
+    const p = lireLigne(brut); if (!p) { rate.push(brut); continue; }
+    const c = classer(p.l, S.kind);
+    (D.mois[k] || (D.mois[k] = [])).push({ id: nouvelId(), l: p.l, v: p.v, e: p.e, k: c.k, g: c.g }); ok++;
+  }
+  if (ok) Stock.sauverMois(k);
+  S.brouillons.saisie = rate.join('\n'); S.focus = '#saisie';
+  toast(ok ? `${ok} ligne${ok > 1 ? 's' : ''} ajoutée${ok > 1 ? 's' : ''}${rate.length ? `, ${rate.length} non comprise${rate.length > 1 ? 's' : ''}` : ''}` : 'Écris un libellé et un montant, par exemple Courses:45');
+}
+document.addEventListener('input', e => {
+  const t = e.target, f = t.dataset.f;
+  if (t.tagName === 'TEXTAREA') ajuster(t);
+  if (t.id === 'capture') S.brouillons.capture = t.value;
+  if (t.id === 'saisie') S.brouillons.saisie = t.value;
+  if (!f) return;
+  if (f === 'cat-nom') { if (S.catEdit) { S.catEdit.nom = t.value; delete S.catEdit.erreur; } return; }
+  if (f === 'q') { S.q = t.value; const r = scene.querySelector('#resultats'); if (r) r.innerHTML = resultats(); return; }
+  if (f === 'cible') { const b = budgetDe(+ecran.slice(7)); if (b) { if (t.dataset.i === 'ep') b.epargne = +t.value || 0; else b.cibles[+t.dataset.i] = +t.value || 0; toucher(b); } return; }
+  if (f === 'el-l' || f === 'el-e') { const k = ecran.slice(5), x = (D.mois[k] || []).find(x => x.id === S.ligne); if (x) { if (f === 'el-l') x.l = t.value; else { x.e = Math.round((+t.value || 0) * 100) / 100; x.v = x.e + '€'; } Stock.sauverMois(k); } return; }
+  const n = noteActive(t); if (!n) return;
+  if (f === 'titre' || f === 'texte') { n[f] = t.value; toucher(n); }
+  if (f === 'ligne') { n.liste[+t.dataset.i].t = t.value; toucher(n); }
+});
+document.addEventListener('change', e => {
+  const t = e.target, f = t.dataset.f;
+  if (t.id === 'fichier' && t.files && t.files[0]) { t.files[0].text().then(txt => { let d = null; try { d = JSON.parse(txt); } catch (er) {} if (!d || !Array.isArray(d.notes)) { toast('Ce fichier n\'est pas une sauvegarde MemoMe'); return; } S.aImporter = d; S.modale = { titre: 'Importer cette sauvegarde ?', texte: `${d.notes.length} notes. Les notes qui ont le même identifiant seront remplacées.`, ok: 'Importer', action: 'remplacer' }; monter(true); }); return; }
+  if (f === 'el-g') { const k = ecran.slice(5), x = (D.mois[k] || []).find(x => x.id === S.ligne); if (x) { x.k = t.value[0]; x.g = +t.value[1]; Stock.sauverMois(k); monter(true); } return; }
+  if (f === 'cible') { monter(true); return; }
+  const n = noteActive(t); if (!n) return;
+  if (f === 'echeance') { n.echeance = t.value || null; toucher(n); }
+  if (f === 'cat') { n.cat = t.value; toucher(n); monter(true); }
+  if (f === 'coche') { n.liste[+t.dataset.i].ok = t.checked; toucher(n); monter(true); }
+});
+/* Glisser-déposer des cartes entre colonnes (ordinateur) */
+document.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('.carte-note'); if (c) { e.dataTransfer.setData('text/plain', c.dataset.id); e.dataTransfer.effectAllowed = 'move'; } });
+document.addEventListener('dragover', e => { const col = e.target.closest && e.target.closest('.colonne'); if (col) { e.preventDefault(); scene.querySelectorAll('.colonne.survol').forEach(c => c !== col && c.classList.remove('survol')); col.classList.add('survol'); } });
+document.addEventListener('dragleave', e => { const col = e.target.closest && e.target.closest('.colonne'); if (col && !col.contains(e.relatedTarget)) col.classList.remove('survol'); });
+document.addEventListener('drop', e => { const col = e.target.closest && e.target.closest('.colonne'); if (!col) return; e.preventDefault(); const n = D.notes[e.dataTransfer.getData('text/plain')]; if (n && n.statut !== col.dataset.statut) { n.statut = col.dataset.statut; toucher(n); } monter(true); });
+
+choix.addEventListener('change', () => aller(choix.value));
+addEventListener('hashchange', () => { S.ligne = null; monter(); });
+let etroit = innerWidth < 760; addEventListener('resize', () => { if ((innerWidth < 760) !== etroit) { etroit = !etroit; monter(true); } });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (S.theme === 'auto') monter(true); });
+
+/* Brouillons gardés si la page se recharge (nouvelle version) */
+const demarrer = d => { if (d && d.brouillons) Object.assign(S.brouillons, d.brouillons); appliquerTheme(); Stock.demarrer(); };
+window.claude?.hot?.snapshot?.(() => ({ brouillons: S.brouillons }));
+window.claude?.hot?.ready ? window.claude.hot.ready(demarrer) : demarrer(window.claude?.hot?.data ?? {});
+}
+</script>

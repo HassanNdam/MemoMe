@@ -1,0 +1,7 @@
+{
+  "name": "@memome/tools",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Outils en ligne de commande : import des notes du prototype et des dépenses 2022-2026.",
+  "type": "module"
+}

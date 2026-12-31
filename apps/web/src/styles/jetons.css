@@ -1,0 +1,70 @@
+/* Jetons de MemoMe, repris du :root de maquettes/memome-prototype.html.
+   Thème automatique (comme l'appareil) par défaut ; data-theme="light" ou "dark" sur <html> le force. */
+:root {
+  --accent: #f2c230;
+  --accent-fonce: #e2ae12;
+  --accent-pale: #fbf0cc;
+  --accent-texte: #7a5800;
+  --sur-accent: #1b1a17;
+  --encre: #1b1a17;
+  --gris: #6b675f;
+  --ligne: #e4e1da;
+  --ligne-forte: #cfcbc2;
+  --fond: #f4f3ef;
+  --surface: #ffffff;
+  --surface-2: #f9f8f5;
+  --succes: #2d7a4b;
+  --succes-pale: #e3f2e8;
+  --erreur: #b8382a;
+  --erreur-pale: #fbe9e6;
+  --texte:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif;
+  --titre:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, system-ui, sans-serif;
+  --r-m: 12px;
+  --r-l: 16px;
+  --t: 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --accent: #e9b824;
+    --accent-fonce: #f2c743;
+    --accent-pale: #35300f;
+    --accent-texte: #f2ce5c;
+    --sur-accent: #1b1a17;
+    --encre: #edebe6;
+    --gris: #a39e94;
+    --ligne: #2e2d29;
+    --ligne-forte: #45433d;
+    --fond: #121211;
+    --surface: #1c1b19;
+    --surface-2: #22211e;
+    --succes: #6cc28d;
+    --succes-pale: #17301f;
+    --erreur: #f08a7c;
+    --erreur-pale: #3a1d18;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --accent: #e9b824;
+  --accent-fonce: #f2c743;
+  --accent-pale: #35300f;
+  --accent-texte: #f2ce5c;
+  --sur-accent: #1b1a17;
+  --encre: #edebe6;
+  --gris: #a39e94;
+  --ligne: #2e2d29;
+  --ligne-forte: #45433d;
+  --fond: #121211;
+  --surface: #1c1b19;
+  --surface-2: #22211e;
+  --succes: #6cc28d;
+  --succes-pale: #17301f;
+  --erreur: #f08a7c;
+  --erreur-pale: #3a1d18;
+  color-scheme: dark;
+}

@@ -1,0 +1,93 @@
+# Contrôle continu : chaque pull request et chaque push sur develop et main.
+# Il teste, il ne met rien en ligne (ADR-10 : mise en ligne à la main, docs/runbooks/mettre-en-ligne-a-la-main.md).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  web:
+    name: web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # lit la version dans « packageManager » du package.json racine
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test # cœur (packages/core) et appli (apps/web)
+      - run: pnpm --filter @memome/web build
+      # À activer au sprint 3, quand les premiers écrans existent :
+      # - run: pnpm --filter @memome/web exec playwright install --with-deps chromium
+      # - run: pnpm --filter @memome/web test:e2e        # Playwright + axe (accessibilité)
+
+  api:
+    name: api
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4 # comme Laragon ; à aligner sur la base IONOS relevée en s0-9
+        env:
+          MYSQL_DATABASE: testing
+          MYSQL_ROOT_PASSWORD: root
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=10s --health-timeout=5s --health-retries=5
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: testing
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3' # la version minimale visée chez IONOS
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - run: vendor/bin/pint --test
+      - run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+      - run: php artisan test
+
+  pr-title:
+    name: pr-title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      # Le titre de la PR devient le commit (fusion en squash) : il suit Conventional Commits.
+      - uses: amannn/action-semantic-pull-request@v6
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            docs
+            chore
+            refactor
+            test
+            ci
+            perf
+            build
