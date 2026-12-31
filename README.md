@@ -73,15 +73,16 @@ cd apps/api && composer install && cp .env.example .env && php artisan key:gener
 
 ## Commandes utiles
 
-| Commande                                     | Rôle                                                       |
-| -------------------------------------------- | ---------------------------------------------------------- |
-| `pnpm lint` · `pnpm typecheck` · `pnpm test` | contrôles du web et du cœur                                |
-| `pnpm format`                                | met en forme TypeScript, CSS, Markdown, YAML (Prettier)    |
-| `cd apps/api && php artisan test`            | tests de l'API (Pest)                                      |
-| `cd apps/api && vendor/bin/pint`             | met en forme le PHP                                        |
-| `cd apps/api && vendor/bin/phpstan analyse`  | analyse statique (Larastan, niveau 6)                      |
-| `pnpm --filter @memome/web icones`           | régénère les icônes de l'appli depuis `public/favicon.svg` |
-| `pnpm mise-en-ligne`                         | prépare le paquet de la version taguée                     |
+| Commande                                     | Rôle                                                                          |
+| -------------------------------------------- | ----------------------------------------------------------------------------- |
+| `pnpm lint` · `pnpm typecheck` · `pnpm test` | contrôles du web et du cœur (couverture du cœur ≥ 95 %)                       |
+| `pnpm jeu-de-test --excel … --note …`        | jeu local des vraies dépenses pour les tests du cœur (voir `tools/README.md`) |
+| `pnpm format`                                | met en forme TypeScript, CSS, Markdown, YAML (Prettier)                       |
+| `cd apps/api && php artisan test`            | tests de l'API (Pest)                                                         |
+| `cd apps/api && vendor/bin/pint`             | met en forme le PHP                                                           |
+| `cd apps/api && vendor/bin/phpstan analyse`  | analyse statique (Larastan, niveau 6)                                         |
+| `pnpm --filter @memome/web icones`           | régénère les icônes de l'appli depuis `public/favicon.svg`                    |
+| `pnpm mise-en-ligne`                         | prépare le paquet de la version taguée                                        |
 
 Les mêmes contrôles tournent dans `ci.yml` sur chaque pull request. Rien n'est mis en ligne automatiquement.
 
