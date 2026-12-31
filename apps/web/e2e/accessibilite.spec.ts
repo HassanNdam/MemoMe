@@ -53,5 +53,27 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByRole('button', { name: 'Annuler' })).toBeVisible()
       await sansDefautAxe(page, 'message Annuler')
     })
+
+    test('saisie d’un mois, correction d’une ligne et budget', async ({ page }) => {
+      await page.goto(`/argent/${annee}/${mois}?demo`)
+      const champ = page.getByRole('textbox', { name: 'Nouvelle ligne de budget' })
+      await champ.fill('Zizou:25k\nT:10\nCursor:\npas compris')
+      await champ.press('Enter')
+      await expect(page.getByText(/Une ligne non comprise est restée/)).toBeVisible()
+      await sansDefautAxe(page, 'saisie avec ligne non comprise')
+
+      await page.getByRole('button', { name: /^Zizou/ }).click()
+      const fenetre = page.getByRole('dialog', { name: 'Corriger la ligne' })
+      await fenetre.getByLabel('Montant').fill('rien')
+      await fenetre.getByRole('button', { name: 'Enregistrer' }).click()
+      await expect(fenetre.getByText(/Écris un montant/)).toBeVisible()
+      await sansDefautAxe(page, 'fenêtre Corriger la ligne avec erreur')
+      await page.keyboard.press('Escape')
+
+      await page.goto(`/argent/${annee}`)
+      await page.getByRole('button', { name: 'Modifier le budget' }).click()
+      await expect(page.getByLabel('Vie courante')).toBeVisible()
+      await sansDefautAxe(page, 'montants prévus du budget')
+    })
   })
 }
