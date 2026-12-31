@@ -18,6 +18,8 @@ describe('formats', () => {
     expect(lisible(formaterEuros(123456))).toBe('1 235 €')
     expect(lisible(formaterEuros(123456, true))).toBe('1 234,56 €')
     expect(lisible(formaterEuros(4500, true))).toBe('45 €')
+    expect(lisible(formaterEuros(1250, true))).toBe('12,50 €')
+    expect(lisible(formaterEuros(-3811, true))).toBe('-38,11 €')
     expect(lisible(formaterEuros(-3811))).toBe('-38 €')
   })
 
