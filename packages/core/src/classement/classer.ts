@@ -9,8 +9,11 @@ import { MOTS_CLES, correspond } from './mots-cles.ts'
  * Il est séparé par rubrique, car « Paris » dans les entrées est un gain, et dans les
  * dépenses une mise. Il vient des lignes de l'utilisateur et de ses corrections ; il ne va
  * jamais dans le dépôt.
+ *
+ * `auto` garde la dernière correction de chaque libellé, quelle que soit sa rubrique : elle
+ * passe en premier quand on ne sait pas où la ligne a été tapée (bouton « Auto », hors bloc).
  */
-export type Dictionnaire = { [R in Rubrique]?: Record<string, Classement> }
+export type Dictionnaire = { [R in Rubrique | 'auto']?: Record<string, Classement> }
 
 export interface OptionsClassement {
   /** Le bloc où la ligne a été tapée, ou le bouton choisi (Dépense, Entrée, Épargne). */
@@ -52,7 +55,8 @@ export function classer(libelle: string, options: OptionsClassement = {}): Class
   const cle = cleDeLibelle(libelle)
   const appris = rubrique
     ? dictionnaire[rubrique]?.[cle]
-    : ORDRE_SANS_RUBRIQUE.map((r) => dictionnaire[r]?.[cle]).find(Boolean)
+    : (dictionnaire.auto?.[cle] ??
+      ORDRE_SANS_RUBRIQUE.map((r) => dictionnaire[r]?.[cle]).find(Boolean))
   if (appris) return { ...appris }
   const permis = GENRES_PERMIS[rubrique ?? 'auto']
   const regle = MOTS_CLES.find((r) => permis.includes(r.genre) && correspond(cle, r.mots))
