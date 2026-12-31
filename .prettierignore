@@ -9,3 +9,8 @@ mise-en-ligne/
 CHANGELOG.md
 maquettes/
 docs/cadrage-technique.html
+
+# Playwright
+**/test-results
+**/playwright-report
+**/blob-report

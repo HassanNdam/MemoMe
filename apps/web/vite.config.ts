@@ -41,6 +41,11 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    // React, le routeur et Dexie (IndexedDB) : environ 160 Ko compressés, en un seul fichier
+    // mis en cache par le service worker. Découper ne ferait gagner rien de visible.
+    chunkSizeWarningLimit: 600,
+  },
   server: {
     proxy: {
       '/api': { target: API_LOCALE, changeOrigin: true },
@@ -48,5 +53,7 @@ export default defineConfig({
   },
   test: {
     environment: 'happy-dom',
+    // Les parcours dans e2e/ sont pour Playwright.
+    include: ['src/**/*.test.{ts,tsx}'],
   },
 })
