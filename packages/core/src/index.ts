@@ -23,3 +23,7 @@ export * from './classement/classer.ts'
 
 // Totaux et budget
 export * from './budget/totaux.ts'
+
+// Saisie rapide et échéances
+export * from './saisie/saisie-rapide.ts'
+export * from './echeances/echeances.ts'
