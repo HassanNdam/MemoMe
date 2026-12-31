@@ -1,0 +1,27 @@
+# Dépendances et compilations
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+coverage/
+
+# Paquets de mise en ligne : préparés par scripts/mise-en-ligne.sh, jamais dans Git
+/mise-en-ligne/
+
+# Données personnelles : elles ne vont jamais dans le dépôt
+/donnees/
+*.xlsx
+
+# Secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Éditeurs et système
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log
