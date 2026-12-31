@@ -11,6 +11,12 @@
     <meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)">
     <title>MemoMe · Mise à jour en cours</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 3h14l8 8v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z' fill='%23F2C230'/%3E%3Cpath d='M20 3v6a2 2 0 0 0 2 2h6' fill='%23D9A514'/%3E%3Cpath d='M9 16h12M9 21h8' stroke='%231B1A17' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+    <script>
+        try {
+            var t = localStorage.getItem('memome-theme');
+            if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+        } catch (e) {}
+    </script>
     <style>
         :root {
             --encre: #1B1A17; --gris: #6B675F; --ligne: #E4E1DA; --fond: #F4F3EF; --surface: #FFFFFF;
@@ -19,12 +25,18 @@
             --titre: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif;
             color-scheme: light;
         }
+        /* Sombre comme l'appareil, ou comme le thème choisi dans les réglages de l'appli (même origine, même clé). */
         @media (prefers-color-scheme: dark) {
-            :root {
+            :root:not([data-theme="light"]) {
                 --encre: #EDEBE6; --gris: #A39E94; --ligne: #2E2D29; --fond: #121211; --surface: #1C1B19;
                 --accent-pale: #35300F; --accent-texte: #F2CE5C;
                 color-scheme: dark;
             }
+        }
+        :root[data-theme="dark"] {
+            --encre: #EDEBE6; --gris: #A39E94; --ligne: #2E2D29; --fond: #121211; --surface: #1C1B19;
+            --accent-pale: #35300F; --accent-texte: #F2CE5C;
+            color-scheme: dark;
         }
         * { box-sizing: border-box }
         html, body { margin: 0; min-height: 100% }

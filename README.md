@@ -10,6 +10,7 @@ Décisions et feuille de route : [`docs/cadrage-technique.html`](docs/cadrage-te
 memome/
 ├── apps/
 │   ├── web/            React + TypeScript + Vite, PWA, Tailwind 4 sur les jetons de MemoMe
+│   │   └── src/        ui/ (charte) · mise-en-page/ · ecrans/ (un dossier par module) · appli/ (données, thème, adresses)
 │   └── api/            Laravel 13 : /api/v1, Sanctum, Scramble, Pest
 ├── packages/
 │   └── core/           @memome/core : les règles (montants, budget, synchro), TypeScript pur
@@ -58,13 +59,15 @@ cd apps/api && composer install && cp .env.example .env && php artisan key:gener
    cd ../.. && pnpm local
    ```
 
-4. Ouvrir <http://memome.localhost> : « Bonjour MemoMe », avec l'API et la base au vert.
+4. Ouvrir <http://memome.localhost> : l'accueil de MemoMe. <http://memome.localhost/api/v1/health> confirme que l'API et la base répondent.
 
 **Au quotidien** :
 
 | Besoin                                            | Commande     | Adresse                            |
 | ------------------------------------------------- | ------------ | ---------------------------------- |
 | Travailler sur les écrans (rechargement immédiat) | `pnpm dev`   | <http://localhost:5173>            |
+| Voir les écrans remplis (données inventées)       | `pnpm dev`   | <http://localhost:5173/?demo>      |
+| La charte en vrais composants (développement)     | `pnpm dev`   | <http://localhost:5173/charte>     |
 | Voir l'appli comme en production                  | `pnpm local` | <http://memome.localhost>          |
 | Documentation de l'API                            |              | <http://memome.localhost/docs/api> |
 | E-mails envoyés en local                          |              | <http://localhost:8025> (Mailpit)  |
