@@ -86,7 +86,7 @@ Le planificateur de Laravel lancera les sauvegardes de nuit et les rappels (spri
 
 ### 5. Vérifier
 
-- `https://memome.<ton-domaine>/` affiche « Bonjour MemoMe », avec l'API et la base au vert.
+- `https://memome.<ton-domaine>/` affiche l’accueil de MemoMe, et `/argent` ouvre bien l’écran Argent (adresse servie par Laravel).
 - `curl -fsS https://memome.<ton-domaine>/api/v1/health` renvoie `"status":"ok"` et la bonne version.
 - `https://memome.<ton-domaine>/.env` affiche l'appli, jamais le fichier ; `https://memome.<ton-domaine>/robots.txt` contient `Disallow: /`.
 - Page de maintenance : `$PHP artisan down --render="errors::503"`, recharger la page (code 503, page MemoMe), puis `$PHP artisan up`.
