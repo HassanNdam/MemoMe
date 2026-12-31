@@ -1,0 +1,54 @@
+@import 'tailwindcss';
+@import './styles/jetons.css';
+
+/* Tailwind ne connaît que les couleurs de MemoMe : pas de palette par défaut. */
+@theme {
+  --color-*: initial;
+}
+
+/* « inline » : les classes lisent les variables, donc suivent le thème clair ou sombre. */
+@theme inline {
+  --color-accent: var(--accent);
+  --color-accent-fonce: var(--accent-fonce);
+  --color-accent-pale: var(--accent-pale);
+  --color-accent-texte: var(--accent-texte);
+  --color-sur-accent: var(--sur-accent);
+  --color-encre: var(--encre);
+  --color-gris: var(--gris);
+  --color-ligne: var(--ligne);
+  --color-ligne-forte: var(--ligne-forte);
+  --color-fond: var(--fond);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-succes: var(--succes);
+  --color-succes-pale: var(--succes-pale);
+  --color-erreur: var(--erreur);
+  --color-erreur-pale: var(--erreur-pale);
+  --font-sans: var(--texte);
+  --font-titre: var(--titre);
+  --radius-moyen: var(--r-m);
+  --radius-grand: var(--r-l);
+}
+
+@layer base {
+  html {
+    background: var(--fond);
+    color: var(--encre);
+  }
+  body {
+    font: 400 1.125rem/1.5 var(--texte);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--titre);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--accent-texte);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}

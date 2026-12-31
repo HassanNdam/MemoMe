@@ -1,0 +1,3 @@
+# Hébergement mutualisé : si un domaine pointe au-dessus de public/, rien de ce dossier n'est servi
+# (.env, storage/, vendor/…). public/.htaccess rouvre l'accès à public/, et à lui seul.
+Require all denied

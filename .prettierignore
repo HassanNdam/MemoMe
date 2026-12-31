@@ -1,0 +1,11 @@
+# Le PHP est formaté par Pint, pas par Prettier
+apps/api/
+
+# Fichiers générés ou de référence
+pnpm-lock.yaml
+dist/
+coverage/
+mise-en-ligne/
+CHANGELOG.md
+maquettes/
+docs/cadrage-technique.html

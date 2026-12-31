@@ -1,0 +1,12 @@
+# Appli web compilée, copiée ici par « pnpm local » (scripts/appli-locale.sh) : jamais dans Git.
+/app.html
+/assets/
+/sw.js
+/workbox-*.js
+/registerSW.js
+/manifest.webmanifest
+/favicon.svg
+/pwa-*.png
+/maskable-icon-*.png
+/apple-touch-icon-*.png
+/favicon.ico

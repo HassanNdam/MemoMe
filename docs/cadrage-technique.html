@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Cadrage technique MemoMe</title>
+<meta name="claude:search" content="Cadrage technique de la version hébergée de MemoMe, une appli de notes et de budget personnelle : décisions d'architecture, schéma, dépôt, contrôles automatiques et mise en ligne manuelle sur hébergement mutualisé, appli iPhone, modules et feuille de route en sprints avec avancement à cocher. Page de lecture sobre, claire ou sombre.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Mise en page : une colonne de lecture (1080 px), sections en grilles de cartes ; jetons repris de l'interface MemoMe (maquettes/memome-prototype.html) */
+:root {
+  --bleu: #F2C230; --bleu-pale: #FBF0CC; --lien: #7A5800; --sur-accent: #1B1A17;
+  --rouge: #B8382A; --rouge-pale: #FBE9E6;
+  --encre: #1B1A17; --blanc: #FFFFFF; --brume: #F4F3EF; --ligne: #E4E1DA; --gris: #6B675F;
+  --succes: #2D7A4B; --succes-pale: #E3F2E8;
+  --ambre: #8A5A00; --ambre-pale: #FFF2DC;
+  --code-fond: #EDEBE5;
+  --titre: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif;
+  --texte: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Consolas, "Cascadia Mono", monospace;
+  --rayon-s: 8px; --rayon-m: 14px; --rayon-l: 20px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bleu: #E9B824; --bleu-pale: #35300F; --lien: #F2CE5C;
+  --rouge: #F08A7C; --rouge-pale: #3A1D18;
+  --encre: #EDEBE6; --blanc: #1C1B19; --brume: #121211; --ligne: #2E2D29; --gris: #A39E94;
+  --succes: #6CC28D; --succes-pale: #17301F;
+  --ambre: #F2C66B; --ambre-pale: #33280F;
+  --code-fond: #22211E;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bleu: #E9B824; --bleu-pale: #35300F; --lien: #F2CE5C;
+  --rouge: #F08A7C; --rouge-pale: #3A1D18;
+  --encre: #EDEBE6; --blanc: #1C1B19; --brume: #121211; --ligne: #2E2D29; --gris: #A39E94;
+  --succes: #6CC28D; --succes-pale: #17301F;
+  --ambre: #F2C66B; --ambre-pale: #33280F;
+  --code-fond: #22211E;
+  color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--brume); color: var(--encre); font: 400 1.0625rem/1.6 var(--texte); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+.page { max-width: 1080px; margin: 0 auto; padding-block: 40px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 64px; }
+h1, h2, h3 { font-family: var(--titre); text-wrap: balance; margin: 0; letter-spacing: -.015em; }
+h1 { font-size: clamp(2.1rem, 4.6vw, 3.1rem); line-height: 1.08; font-weight: 700; }
+h2 { font-size: clamp(1.6rem, 3vw, 2.05rem); line-height: 1.15; font-weight: 700; }
+h3 { font-size: 1.2rem; line-height: 1.3; font-weight: 600; }
+p { margin: 0; }
+a { color: var(--lien); }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+:focus-visible { outline: 3px solid var(--lien); outline-offset: 2px; }
+
+.eyebrow { font: 600 .875rem/1.2 var(--texte); color: var(--gris); }
+.lead { font-size: 1.2rem; line-height: 1.5; color: var(--gris); max-width: 64ch; }
+.section { display: grid; gap: 24px; }
+.section-head { display: grid; gap: 8px; max-width: 70ch; }
+.section-head p { color: var(--gris); }
+
+/* En-tête */
+.top { display: grid; gap: 28px; }
+.brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand svg { width: 40px; height: 40px; flex: none; }
+.brand .mot { font: 700 1.5rem/1 var(--titre); letter-spacing: -.02em; }
+.brand .sep { width: 1px; height: 28px; background: var(--ligne); }
+.brand .meta { font: 500 .95rem/1.3 var(--texte); color: var(--gris); }
+
+/* Chiffres clés */
+.cles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.cle { background: var(--blanc); border-radius: var(--rayon-m); padding: 20px; display: grid; gap: 6px; align-content: start; }
+.cle .valeur { font: 700 1.35rem/1.2 var(--titre); }
+.cle .detail { color: var(--gris); font-size: .95rem; line-height: 1.45; }
+
+/* Cartes de décision */
+.grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grille.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.carte { background: var(--blanc); border: 1px solid var(--ligne); border-radius: var(--rayon-m); padding: 22px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.carte .tete { display: flex; align-items: baseline; gap: 12px; }
+.carte .num { font: 600 .8rem/1 var(--mono); color: var(--gris); padding-top: 2px; }
+.carte p { color: var(--encre); }
+.carte .ecarte { font-size: .93rem; color: var(--gris); border-top: 1px dashed var(--ligne); padding-top: 10px; }
+.carte .ecarte b { font-weight: 600; color: var(--gris); }
+.carte ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; }
+
+.puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.puce { font: 500 .85rem/1 var(--texte); padding: 7px 11px; border-radius: 999px; background: var(--bleu-pale); color: var(--encre); white-space: nowrap; }
+.puce.r { background: var(--rouge-pale); }
+.puce.v { background: var(--succes-pale); }
+.puce.a { background: var(--ambre-pale); }
+
+/* Schémas */
+.schema { background: var(--blanc); border: 1px solid var(--ligne); border-radius: var(--rayon-l); padding: 20px; overflow-x: auto; }
+.schema svg { display: block; width: 100%; min-width: 720px; height: auto; }
+.schema text { font-family: var(--texte); }
+.s-titre { font: 600 15px var(--titre); fill: var(--encre); }
+.s-texte { font-size: 13.5px; fill: var(--encre); }
+.s-petit { font-size: 12.5px; fill: var(--gris); }
+.s-cadre { fill: none; stroke: var(--ligne); stroke-width: 1.5; }
+.s-boite { fill: var(--brume); stroke: var(--ligne); stroke-width: 1.25; }
+.s-boite-b { fill: var(--bleu-pale); stroke: var(--bleu); stroke-width: 1.5; }
+.s-boite-v { fill: var(--succes-pale); stroke: var(--succes); stroke-width: 1.25; }
+.s-trait { stroke: var(--gris); stroke-width: 1.5; fill: none; }
+.s-pointille { stroke: var(--gris); stroke-width: 1.5; fill: none; stroke-dasharray: 6 5; }
+.s-fleche { fill: var(--gris); }
+.legende { color: var(--gris); font-size: .95rem; }
+
+/* Couches */
+.couches { display: grid; gap: 8px; }
+.couche { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px 16px; border-radius: var(--rayon-s); background: var(--brume); }
+.couche.coeur { background: var(--bleu-pale); }
+.couche b { font: 600 1rem/1.2 var(--titre); }
+.couche span { color: var(--gris); font-size: .95rem; line-height: 1.45; }
+.regle { font-size: .95rem; color: var(--gris); }
+
+/* Arbre et tableaux */
+pre.arbre { margin: 0; background: var(--code-fond); border-radius: var(--rayon-m); padding: 20px 22px; overflow-x: auto; font: 400 .9rem/1.65 var(--mono); color: var(--encre); }
+pre.arbre .c { color: var(--gris); }
+.tableau { overflow-x: auto; background: var(--blanc); border: 1px solid var(--ligne); border-radius: var(--rayon-m); }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: .97rem; }
+th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--ligne); vertical-align: top; }
+th { font: 600 .85rem/1.2 var(--texte); color: var(--gris); background: var(--brume); }
+tr:last-child td { border-bottom: 0; }
+td.m { font-family: var(--mono); font-size: .88rem; white-space: nowrap; }
+td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--texte); padding: 5px 8px; border-radius: 999px; background: var(--succes-pale); color: var(--succes); vertical-align: 2px; }
+.num-tab { font-variant-numeric: tabular-nums; }
+
+/* Pipelines */
+.pipe { background: var(--blanc); border: 1px solid var(--ligne); border-radius: var(--rayon-m); padding: 20px 22px; display: grid; gap: 14px; }
+.pipe-tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+.pipe-tete .fichier { font: 500 .9rem/1 var(--mono); color: var(--gris); }
+.etapes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.etape { padding: 9px 13px; border-radius: var(--rayon-s); background: var(--brume); border: 1px solid var(--ligne); font-size: .93rem; line-height: 1.3; }
+.etape.cle-e { background: var(--bleu-pale); border-color: var(--bleu); }
+.etapes .fl { color: var(--gris); font-size: 1rem; }
+
+/* Feuille de route */
+.fdr-resume { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 16px; }
+.fdr-prochaine { border: 2px solid var(--bleu); }
+.fdr-prochaine .valeur { font-size: 1.15rem; }
+.fdr-barre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.vues { display: inline-flex; background: var(--blanc); border: 1px solid var(--ligne); border-radius: 999px; padding: 4px; gap: 4px; }
+.vues button { font: 600 .95rem/1 var(--texte); color: var(--gris); background: none; border: 0; border-radius: 999px; padding: 10px 18px; cursor: pointer; min-height: 40px; }
+.vues button[aria-selected="true"] { background: var(--bleu); color: var(--sur-accent); }
+.fdr-note { color: var(--gris); font-size: .93rem; }
+.filtres { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.filtres button { font: 500 .88rem/1 var(--texte); padding: 8px 12px; min-height: 36px; border-radius: 999px; border: 1px solid var(--ligne); background: var(--blanc); color: var(--encre); cursor: pointer; }
+.filtres button[aria-pressed="true"] { background: var(--bleu-pale); border-color: var(--bleu); }
+.sprints { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.sp { background: var(--blanc); border: 1px solid var(--ligne); border-radius: var(--rayon-m); padding: 20px; display: grid; gap: 10px; align-content: start; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.sp:hover { border-color: var(--encre); }
+.sp.plus-tard { border-style: dashed; }
+.sp-haut { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sp-num { font: 600 .8rem/1 var(--mono); color: var(--gris); }
+.sp h3 { font-size: 1.1rem; }
+.sp p { color: var(--gris); font-size: .95rem; line-height: 1.45; }
+.sp-bas { display: flex; justify-content: space-between; gap: 8px; font-size: .88rem; color: var(--gris); }
+.jauge { height: 8px; border-radius: 999px; background: var(--brume); overflow: hidden; }
+.jauge i { display: block; height: 100%; background: var(--succes); border-radius: 999px; }
+.etiq { font: 600 .75rem/1 var(--texte); padding: 5px 9px; border-radius: 999px; background: var(--brume); color: var(--gris); white-space: nowrap; }
+.etiq.bloque { background: var(--ambre-pale); color: var(--ambre); }
+.etiq.fini { background: var(--succes-pale); color: var(--succes); }
+.etiq.cours { background: var(--bleu-pale); color: var(--encre); }
+.detail-sprint { background: var(--blanc); border: 1px solid var(--ligne); border-radius: var(--rayon-m); padding: 22px; display: grid; gap: 16px; }
+.detail-sprint dl { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px 16px; margin: 0; }
+.detail-sprint dt { font-weight: 600; color: var(--gris); }
+.detail-sprint dd { margin: 0; }
+.taches { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tache { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: var(--rayon-s); background: var(--brume); }
+.tache b { display: block; font-weight: 600; }
+.tache span { color: var(--gris); font-size: .93rem; }
+.tache .meta-t { display: flex; align-items: center; gap: 8px; }
+.tache.fait b { text-decoration: line-through; text-decoration-color: var(--gris); }
+.btn-etat { font: 600 .82rem/1 var(--texte); padding: 8px 12px; min-height: 36px; border-radius: 999px; border: 0; cursor: pointer; min-width: 84px; background: var(--blanc); color: var(--encre); }
+.btn-etat[data-etat="en_cours"] { background: var(--bleu); color: var(--sur-accent); }
+.btn-etat[data-etat="fait"] { background: var(--succes); color: #fff; }
+.btn-etat:disabled { cursor: default; opacity: .7; }
+.sess { font: 500 .8rem/1 var(--mono); color: var(--gris); white-space: nowrap; }
+.kanban { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.col { background: var(--blanc); border: 1px solid var(--ligne); border-radius: var(--rayon-m); padding: 16px; display: grid; gap: 10px; }
+.col h3 { display: flex; justify-content: space-between; font-size: 1rem; }
+.carte-t { border-radius: var(--rayon-s); background: var(--brume); padding: 12px; display: grid; gap: 8px; }
+.carte-t b { font-weight: 600; font-size: .95rem; }
+.carte-t .bas { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+.valider { background: var(--blanc); border-radius: var(--rayon-l); padding: 28px; display: grid; gap: 16px; border: 2px solid var(--bleu); }
+.valider ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.valider li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; }
+.valider li::before { content: ""; width: 18px; height: 18px; margin-top: 4px; border: 2px solid var(--encre); border-radius: 5px; }
+.valider li.ok::before { content: "✓"; background: var(--succes); border-color: var(--succes); color: #fff; font: 700 12px/14px var(--texte); text-align: center; }
+.etapes-ios { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; counter-reset: pa; }
+.etapes-ios li { counter-increment: pa; background: var(--blanc); border: 1px solid var(--ligne); border-radius: var(--rayon-m); padding: 16px; display: grid; gap: 6px; align-content: start; }
+.etapes-ios li::before { content: counter(pa); font: 700 .9rem/28px var(--titre); width: 28px; height: 28px; text-align: center; border-radius: 999px; background: var(--bleu-pale); }
+.etapes-ios b { font-weight: 600; }
+.etapes-ios span { color: var(--gris); font-size: .93rem; line-height: 1.45; }
+
+.sources { font-size: .9rem; color: var(--gris); display: grid; gap: 4px; }
+
+@media (max-width: 860px) {
+  .cles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grille, .grille.trois, .sprints, .kanban { grid-template-columns: minmax(0, 1fr); }
+  .fdr-resume { grid-template-columns: 1fr 1fr; }
+  .fdr-prochaine { grid-column: 1 / -1; }
+  .detail-sprint dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .detail-sprint dd { margin-bottom: 8px; }
+  .couche { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .etapes-ios { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 460px) { .cles { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<main class="page">
+
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 3h14l8 8v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#F2C230"/><path d="M20 3v6a2 2 0 0 0 2 2h6" fill="#D9A514"/><path d="M9 16h12M9 21h8" stroke="#1B1A17" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <span class="mot">MemoMe</span>
+      <span class="sep" aria-hidden="true"></span>
+      <span class="meta">Cadrage technique de la version hébergée · version 0.2 · validé le 31 décembre 2026</span>
+    </div>
+    <div style="display:grid;gap:16px">
+      <h1>Une appli installable sur ton IONOS, puis sur l'App Store avec le même code</h1>
+      <p class="lead">La version hébergée reprend le prototype qui fonctionne : mêmes écrans, même charte, mêmes données. Elle tourne sur ton mutualisé IONOS, à ton adresse, s'installe sur l'écran d'accueil de ton iPhone et marche hors connexion. Un seul dépôt contient l'API, l'appli web et, plus tard, l'appli iOS, qui réutilisera les écrans web. Pas de déploiement automatique pour l'instant : l'appli tourne d'abord en local, puis c'est toi qui la mets en ligne sur IONOS, avec un paquet et une procédure préparés à chaque version.</p>
+    </div>
+    <div class="cles">
+      <div class="cle"><span class="eyebrow">Stack</span><span class="valeur">Laravel + React</span><span class="detail">API PHP, appli web en TypeScript installable (PWA)</span></div>
+      <div class="cle"><span class="eyebrow">Hébergement</span><span class="valeur">IONOS</span><span class="detail">ton mutualisé, un sous-domaine de ton domaine, mis en ligne à la main par toi</span></div>
+      <div class="cle"><span class="eyebrow">Coût</span><span class="valeur">Presque rien</span><span class="detail">hébergement et domaine déjà payés ; 99 € par an chez Apple seulement pour l'App Store, plus tard</span></div>
+      <div class="cle"><span class="eyebrow">iPhone</span><span class="valeur">PWA, puis App Store</span><span class="detail">sur l'écran d'accueil dès la mise en ligne ; appli Capacitor ensuite, dans le même dépôt</span></div>
+    </div>
+  </header>
+
+  <section class="section" aria-labelledby="t-decisions">
+    <div class="section-head">
+      <span class="eyebrow">Les choix</span>
+      <h2 id="t-decisions">Dix décisions structurantes</h2>
+      <p>Chacune sera consignée dans le dépôt sous forme de fiche de décision (ADR), avec l'option écartée et la raison. Elles reprennent tes réponses du 31 décembre : IONOS avec SSH, un sous-domaine existant, Laravel, et pas de déploiement automatique pour l'instant.</p>
+    </div>
+    <div class="grille">
+      <article class="carte">
+        <div class="tete"><span class="num">ADR-01</span><h3>Un seul dépôt, appli iOS comprise</h3></div>
+        <p>L'API, l'appli web, le cœur métier et, plus tard, l'appli iOS vivent dans le même dépôt GitHub privé. L'appli iOS emballe le site compilé avec Capacitor : la séparer obligerait à publier le front en paquet à chaque version.</p>
+        <div class="puces"><span class="puce">GitHub privé</span><span class="puce">pnpm workspaces</span><span class="puce">apps/ios plus tard</span></div>
+        <p class="ecarte"><b>Écarté :</b> un dépôt mobile à part. Utile avec React Native, inutile ici, car l'appli iOS reprend les écrans web.</p>
+      </article>
+      <article class="carte">
+        <div class="tete"><span class="num">ADR-02</span><h3>API en Laravel et MySQL</h3></div>
+        <p>PHP et MySQL tournent nativement sur ton mutualisé. Laravel apporte la connexion (Sanctum), les migrations, les e-mails et le planificateur, utile pour les sauvegardes de nuit et les rappels. C'est aussi ton terrain de certification.</p>
+        <div class="puces"><span class="puce">PHP 8.3+</span><span class="puce">Laravel 12+</span><span class="puce">MySQL / MariaDB</span><span class="puce">Sanctum</span><span class="puce">Pest</span></div>
+        <p class="ecarte"><b>Écarté :</b> PHP sans framework, où connexion, migrations et tâches planifiées seraient à refaire. Node, fragile sur mutualisé. Supabase ou Firebase, qui sortent tes données de ton hébergement.</p>
+      </article>
+      <article class="carte">
+        <div class="tete"><span class="num">ADR-03</span><h3>Appli web en React, installable et hors connexion</h3></div>
+        <p>Les écrans du prototype deviennent des composants React typés, à la même charte. Une appli web progressive (PWA) : icône sur l'écran d'accueil, plein écran, fonctionne sans réseau. Tailwind 4 lit les jetons de la charte.</p>
+        <div class="puces"><span class="puce">React</span><span class="puce">TypeScript</span><span class="puce">Vite</span><span class="puce">vite-plugin-pwa</span><span class="puce">Tailwind 4</span></div>
+        <p class="ecarte"><b>Écarté :</b> garder le JavaScript du prototype tel quel. Un fichier de 1 000 lignes sans types ni tests se casse vite quand il grandit. Sa logique passe dans le cœur, son style dans les jetons. Écartés aussi : Next.js, qui exige un serveur Node, et Laravel + Inertia, qui gêne le hors-ligne et l'appli iOS.</p>
+      </article>
+      <article class="carte">
+        <div class="tete"><span class="num">ADR-04</span><h3>Les règles dans un cœur partagé</h3></div>
+        <p>Lecture des montants (<code>Courses:45</code>, <code>Zizou:25k</code>, <code>1M100</code>, les « + » et les parenthèses), conversion FCFA au taux fixe, classement en 5 groupes, totaux du mois et de l'année, échéances, saisie rapide (<code>#famille</code>, <code>@15/01</code>), fusion de la synchronisation : tout est écrit une fois, en TypeScript pur. L'appli web l'utilise, l'appli iOS aussi.</p>
+        <div class="puces"><span class="puce">packages/core</span><span class="puce">testé à 95 %+</span><span class="puce">tes 2 248 lignes en jeu de test</span></div>
+        <p class="ecarte"><b>Écarté :</b> des règles dispersées dans les écrans, impossibles à tester et à réutiliser.</p>
+      </article>
+      <article class="carte">
+        <div class="tete"><span class="num">ADR-05</span><h3>Tes données en base, une ligne par élément</h3></div>
+        <p>Une ligne par note, par catégorie, par budget et par ligne de budget, chacune avec un identifiant créé sur l'appareil. Deux appareils qui écrivent en même temps ne s'écrasent pas, et l'import du prototype reprend son format JSON tel quel.</p>
+        <div class="puces"><span class="puce">MySQL</span><span class="puce">UUID créés sur l'appareil</span><span class="puce">format JSON du prototype</span></div>
+        <p class="ecarte"><b>Écarté :</b> tes notes en fichiers dans Git, faits pour du contenu public, pas pour des données privées. Un gros document par mois ou par compte, source de conflits entre l'iPhone et le PC.</p>
+      </article>
+      <article class="carte">
+        <div class="tete"><span class="num">ADR-06</span><h3>Un seul compte, le tien, et l'appareil d'abord</h3></div>
+        <p>Tout s'enregistre d'abord sur l'appareil (IndexedDB), puis part sur le serveur quand le réseau est là. La connexion se fait sans mot de passe : un e-mail avec un lien et un code à 6 chiffres. L'appareil reste connecté un an. L'inscription est fermée : seule ton adresse peut se connecter.</p>
+        <div class="puces"><span class="puce">IndexedDB (Dexie)</span><span class="puce">file d'envoi hors connexion</span><span class="puce">lien + code par e-mail</span></div>
+        <p class="ecarte"><b>Écarté :</b> le mot de passe, à retenir et à protéger. L'accès sans compte : tes notes sont privées, l'appli doit être verrouillée.</p>
+      </article>
+      <article class="carte">
+        <div class="tete"><span class="num">ADR-07</span><h3>Pas de Docker pour l'instant</h3></div>
+        <p>En local : Laragon (PHP, MySQL, Mailpit) et Node, comme pour tes autres projets. En production : le mutualisé IONOS. Le code reste portable ; une image Docker viendra le jour d'un passage sur VPS.</p>
+        <div class="puces"><span class="puce a">reporté</span><span class="puce">Laragon</span></div>
+        <p class="ecarte"><b>Écarté :</b> une infrastructure de conteneurs, qui n'apporte rien sur un mutualisé.</p>
+      </article>
+      <article class="carte">
+        <div class="tete"><span class="num">ADR-08</span><h3>Git Flow, SemVer et commits normés</h3></div>
+        <p>Branches main, develop, feature, release et hotfix. Versions au format MAJEUR.MINEUR.CORRECTIF, messages de commit normés (Conventional Commits), journal des changements généré automatiquement.</p>
+        <div class="puces"><span class="puce">Git Flow</span><span class="puce">SemVer</span><span class="puce">git-cliff</span></div>
+        <p class="ecarte"><b>Écarté :</b> le travail direct sur main, sans relecture ni retour arrière simple.</p>
+      </article>
+      <article class="carte">
+        <div class="tete"><span class="num">ADR-09</span><h3>Trois sauvegardes, dont deux hors de chez IONOS</h3></div>
+        <p>Chaque nuit, le serveur exporte tout en JSON chiffré et garde 30 copies. Il en envoie une dans un dossier « MemoMe » de ton Google Drive. Chaque soir, un raccourci de l'appli Raccourcis de l'iPhone récupère l'export et l'enregistre dans iCloud Drive. L'appli iOS écrira plus tard directement dans iCloud.</p>
+        <div class="puces"><span class="puce v">Google Drive</span><span class="puce v">iCloud Drive par Raccourcis</span><span class="puce">chiffré</span></div>
+        <p class="ecarte"><b>Écarté :</b> écrire dans iCloud Drive depuis le serveur : Apple ne le permet pas. CloudKit en web, qui exige le compte développeur Apple dès maintenant.</p>
+      </article>
+      <article class="carte">
+        <div class="tete"><span class="num">ADR-10</span><h3>Mise en ligne à la main, pour l'instant</h3></div>
+        <p>L'appli tourne d'abord en local. À chaque version, un script prépare sur ton PC un paquet prêt à envoyer (appli compilée, dépendances PHP, notice), et c'est toi qui le mets en ligne sur IONOS : sauvegarde, page de maintenance, envoi, migrations, réouverture. Les contrôles automatiques à chaque pull request restent : ils testent, ils ne mettent rien en ligne.</p>
+        <div class="puces"><span class="puce">paquet de mise en ligne</span><span class="puce">procédure pas à pas</span><span class="puce a">déploiement automatique plus tard</span></div>
+        <p class="ecarte"><b>Écarté pour l'instant :</b> le déploiement automatique par GitHub Actions et la préproduction. Ta décision du 31 décembre : faire tourner l'appli d'abord. Ils restent prévus dans un sprint « Plus tard ».</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="t-archi">
+    <div class="section-head">
+      <span class="eyebrow">Vue d'ensemble</span>
+      <h2 id="t-archi">Comment les pièces s'assemblent</h2>
+      <p>L'appareil fait l'essentiel du travail et garde une copie de tout. Le serveur relie l'iPhone et le PC, et fait les sauvegardes.</p>
+    </div>
+    <figure class="schema" style="margin:0">
+      <svg viewBox="0 0 960 480" role="img" aria-label="Architecture : la PWA sur l'iPhone ou le PC appelle l'API Laravel sur le mutualisé IONOS ; sauvegardes vers Google Drive et iCloud Drive ; appli iOS plus tard">
+        <defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-fleche"/></marker></defs>
+
+        <rect class="s-cadre" x="20" y="20" width="380" height="350" rx="16"/>
+        <text class="s-titre" x="40" y="52">iPhone ou PC</text>
+        <text class="s-petit" x="40" y="72">appli installée (PWA) ou navigateur</text>
+        <rect class="s-boite" x="40" y="92" width="340" height="52" rx="10"/>
+        <text class="s-texte" x="58" y="114" font-weight="600">Écrans React</text>
+        <text class="s-petit" x="58" y="132">charte MemoMe, clair ou sombre</text>
+        <rect class="s-boite-b" x="40" y="156" width="340" height="52" rx="10"/>
+        <text class="s-texte" x="58" y="178" font-weight="600">Cœur partagé (packages/core)</text>
+        <text class="s-petit" x="58" y="196">montants, FCFA, budget, échéances, synchro</text>
+        <rect class="s-boite" x="40" y="220" width="165" height="52" rx="10"/>
+        <text class="s-texte" x="56" y="242" font-weight="600">IndexedDB</text>
+        <text class="s-petit" x="56" y="260">copie de tout</text>
+        <rect class="s-boite" x="215" y="220" width="165" height="52" rx="10"/>
+        <text class="s-texte" x="231" y="242" font-weight="600">Service worker</text>
+        <text class="s-petit" x="231" y="260">hors connexion</text>
+        <text class="s-petit" x="40" y="310">Tout s'enregistre d'abord ici,</text>
+        <text class="s-petit" x="40" y="330">puis part au serveur dès que le réseau est là.</text>
+
+        <rect class="s-cadre" x="560" y="20" width="380" height="350" rx="16"/>
+        <text class="s-titre" x="580" y="52">Mutualisé IONOS</text>
+        <text class="s-petit" x="580" y="72">memome.ton-domaine.fr · mis en ligne à la main</text>
+        <rect class="s-boite-b" x="580" y="92" width="340" height="52" rx="10"/>
+        <text class="s-texte" x="598" y="114" font-weight="600">API Laravel · /api/v1</text>
+        <text class="s-petit" x="598" y="132">connexion par code, synchro, export, import</text>
+        <rect class="s-boite" x="580" y="156" width="165" height="52" rx="10"/>
+        <text class="s-texte" x="596" y="178" font-weight="600">MySQL</text>
+        <text class="s-petit" x="596" y="196">notes, budgets, lignes</text>
+        <rect class="s-boite" x="755" y="156" width="165" height="52" rx="10"/>
+        <text class="s-texte" x="771" y="178" font-weight="600">Cron</text>
+        <text class="s-petit" x="771" y="196">sauvegardes, rappels</text>
+        <rect class="s-boite" x="580" y="220" width="340" height="52" rx="10"/>
+        <text class="s-texte" x="598" y="242" font-weight="600">Appli compilée</text>
+        <text class="s-petit" x="598" y="260">servie par Laravel, page de maintenance</text>
+        <text class="s-petit" x="580" y="310">Même adresse pour l'appli et l'API :</text>
+        <text class="s-petit" x="580" y="330">pas de CORS, connexion simple.</text>
+
+        <path class="s-trait" d="M400 118H560" marker-end="url(#fl)"/>
+        <text class="s-petit" x="480" y="108" text-anchor="middle">HTTPS · JSON</text>
+        <path class="s-trait" d="M560 246H400" marker-end="url(#fl)"/>
+        <text class="s-petit" x="480" y="236" text-anchor="middle">appli et mises à jour</text>
+
+        <rect class="s-boite-v" x="580" y="402" width="165" height="56" rx="10"/>
+        <text class="s-texte" x="596" y="425" font-weight="600">Google Drive</text>
+        <text class="s-petit" x="596" y="444">chaque nuit, par le cron</text>
+        <path class="s-trait" d="M662 372V400" marker-end="url(#fl)"/>
+        <rect class="s-boite-v" x="755" y="402" width="165" height="56" rx="10"/>
+        <text class="s-texte" x="771" y="425" font-weight="600">iCloud Drive</text>
+        <text class="s-petit" x="771" y="444">chaque soir, Raccourcis</text>
+        <path class="s-trait" d="M837 372V400" marker-end="url(#fl)"/>
+
+        <rect class="s-boite" x="40" y="402" width="340" height="56" rx="10" style="stroke-dasharray:6 5"/>
+        <text class="s-texte" x="58" y="425" font-weight="600">Appli iOS · plus tard</text>
+        <text class="s-petit" x="58" y="444">Capacitor : mêmes écrans, App Store, iCloud direct</text>
+        <path class="s-pointille" d="M210 400V372" marker-end="url(#fl)"/>
+      </svg>
+    </figure>
+  </section>
+
+  <section class="section" aria-labelledby="t-clean">
+    <div class="section-head">
+      <span class="eyebrow">Clean architecture</span>
+      <h2 id="t-clean">Le métier au centre, les outils autour</h2>
+      <p>Les dépendances pointent toujours vers le cœur. On peut changer de base, d'hébergeur ou d'écran sans toucher à la lecture des montants ni aux règles du budget.</p>
+    </div>
+    <div class="grille">
+      <article class="carte">
+        <h3>Côté appli (apps/web)</h3>
+        <div class="couches">
+          <div class="couche"><b>Écrans</b><span>pages et composants de la charte, sans logique métier</span></div>
+          <div class="couche"><b>Application</b><span>cas d'usage : noter vite, cocher, déplacer une carte, saisir un mois, importer, restaurer</span></div>
+          <div class="couche"><b>Infrastructure</b><span>client API, IndexedDB (Dexie), file d'envoi hors connexion, service worker, notifications</span></div>
+          <div class="couche coeur"><b>Domaine</b><span>packages/core : notes, montants, budget, synchro, aucune dépendance</span></div>
+        </div>
+      </article>
+      <article class="carte">
+        <h3>Côté API (apps/api)</h3>
+        <div class="couches">
+          <div class="couche"><b>HTTP</b><span>contrôleurs fins, validation (FormRequest), réponses (Resources)</span></div>
+          <div class="couche"><b>Actions</b><span>DemanderCode, VérifierCode, Synchroniser, Exporter, Importer, Sauvegarder, EnvoyerRappels</span></div>
+          <div class="couche"><b>Infrastructure</b><span>MySQL, e-mails, API Google Drive, stockage des sauvegardes</span></div>
+          <div class="couche coeur"><b>Domaine</b><span>modèles et règles : une note, une ligne de budget, la fusion de deux versions</span></div>
+        </div>
+      </article>
+    </div>
+    <p class="regle">Laravel reste « léger » : des classes Action testables plutôt qu'une architecture hexagonale complète. Assez pour tester et faire évoluer, sans cérémonie.</p>
+  </section>
+
+  <section class="section" aria-labelledby="t-depot">
+    <div class="section-head">
+      <span class="eyebrow">Organisation</span>
+      <h2 id="t-depot">Le dépôt, la base et l'API</h2>
+      <p>Le dépôt est créé hors de OneDrive : les dossiers <code>node_modules</code> et <code>vendor</code> y rendraient tout très lent.</p>
+    </div>
+    <div class="grille">
+      <pre class="arbre" aria-label="Arborescence du dépôt">memome/
+├── apps/
+│   ├── web/           <span class="c"># React + Vite, PWA</span>
+│   ├── api/           <span class="c"># Laravel</span>
+│   └── ios/           <span class="c"># Capacitor, plus tard</span>
+├── packages/
+│   └── core/          <span class="c"># notes, montants, budget, synchro</span>
+├── tools/             <span class="c"># import des notes et des dépenses</span>
+├── maquettes/         <span class="c"># prototype et charte</span>
+├── docs/
+│   ├── adr/           <span class="c"># fiches de décision</span>
+│   ├── runbooks/      <span class="c"># déployer, revenir en arrière</span>
+│   └── cadrage-technique.html
+├── .github/workflows/ <span class="c"># contrôles automatiques (CI)</span>
+├── mise-en-ligne/     <span class="c"># paquets prêts à envoyer, hors Git</span>
+└── scripts/mise-en-ligne.sh <span class="c"># prépare le paquet</span></pre>
+      <article class="carte">
+        <h3>Données en ligne (MySQL)</h3>
+        <div class="tableau" style="border:0">
+          <table style="min-width:0">
+            <tbody>
+              <tr><td class="m">users</td><td>e-mail, prénom, fuseau, réglages (thème)</td></tr>
+              <tr><td class="m">login_codes</td><td>lien et code hachés, valables 10 min, 5 essais</td></tr>
+              <tr><td class="m">personal_access_tokens</td><td>un jeton par appareil connecté, valable un an, révocable</td></tr>
+              <tr><td class="m">categories</td><td>nom, couleur, vue par défaut (liste ou tableau), ordre</td></tr>
+              <tr><td class="m">notes</td><td>titre, texte, cases à cocher, échéance, statut, objectif, sources, créée, modifiée, supprimée (corbeille 30 jours)</td></tr>
+              <tr><td class="m">budgets</td><td>année, montant prévu par groupe, épargne prévue</td></tr>
+              <tr><td class="m">budget_lines</td><td>mois, libellé, valeur notée, montant en euros, type (dépense, entrée, épargne, mouvement), groupe</td></tr>
+              <tr><td class="m">label_dictionary</td><td>libellé → groupe, appris de tes 5 ans de dépenses et de chaque correction</td></tr>
+              <tr><td class="m">backups</td><td>date, destination (serveur, Google Drive), taille, statut</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="regle">Chaque ligne porte un identifiant créé sur l'appareil et sa date de modification : c'est ce qui rend la synchronisation sans doublon.</p>
+      </article>
+    </div>
+    <div class="tableau">
+      <table>
+        <thead><tr><th>Route (/api/v1)</th><th>Rôle</th></tr></thead>
+        <tbody>
+          <tr><td class="m">POST /auth/code</td><td>envoie un e-mail avec un lien et un code à 6 chiffres, seulement à l'adresse autorisée (5 essais par 15 min)</td></tr>
+          <tr><td class="m">POST /auth/verify</td><td>vérifie le lien ou le code, ouvre la session de l'appareil pour un an</td></tr>
+          <tr><td class="m">GET /me · GET /me/devices</td><td>profil et réglages ; appareils connectés, avec déconnexion à distance</td></tr>
+          <tr><td class="m">GET /sync?since=…</td><td>tout ce qui a changé depuis la dernière synchro : notes, catégories, budgets, lignes</td></tr>
+          <tr><td class="m">POST /sync</td><td>envoi des changements faits hors connexion ; le plus récent gagne, jamais de doublon</td></tr>
+          <tr><td class="m">GET /export · POST /import</td><td>tout en JSON, au format du prototype (sert aussi à la bascule depuis le prototype)</td></tr>
+          <tr><td class="m">GET · POST /backups</td><td>liste des sauvegardes ; en lancer une ; restaurer</td></tr>
+          <tr><td class="m">GET /export/ios?jeton=…</td><td>export à jeton dédié, lu chaque soir par le raccourci iPhone pour iCloud Drive</td></tr>
+          <tr><td class="m">GET /health</td><td>état de l'API, utilisé par la surveillance et vérifié après chaque mise en ligne</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="t-api">
+    <div class="section-head">
+      <span class="eyebrow">Adresses</span>
+      <h2 id="t-api">Une adresse pour l'appli</h2>
+      <p>Le domaine reste à préciser : c'est un domaine que tu as déjà chez IONOS. Le site et l'API partagent la même adresse, donc ni CORS ni cookies entre domaines.</p>
+    </div>
+    <div class="tableau">
+      <table>
+        <thead><tr><th>Adresse</th><th>Sert à</th><th>Accès</th></tr></thead>
+        <tbody>
+          <tr><td class="m">memome.ton-domaine.fr</td><td>l'appli ; elle appelle <code>memome.ton-domaine.fr/api/v1</code></td><td>connexion obligatoire, ton e-mail seulement</td></tr>
+          <tr><td class="m">memome.ton-domaine.fr/docs/api</td><td>la documentation interactive de l'API (Scramble), utile pour l'appli iOS</td><td>réservée à ta session</td></tr>
+          <tr><td class="m">memome.localhost</td><td>l'appli en local sur ton PC (Laragon), avec des données d'exemple et l'outil d'inspection Telescope</td><td>ton PC seulement</td></tr>
+          <tr><td class="m">staging.memome.ton-domaine.fr</td><td>la préproduction, prévue avec le déploiement automatique</td><td>plus tard</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="regle">Le seul réglage, une fois, dans l'espace IONOS : créer le sous-domaine et son certificat HTTPS, et faire pointer sa racine sur le dossier <code>public</code> de l'appli. Après chaque mise en ligne, <code>/api/v1/health</code> confirme que tout répond.</p>
+  </section>
+
+  <section class="section" aria-labelledby="t-git">
+    <div class="section-head">
+      <span class="eyebrow">Git Flow et versions</span>
+      <h2 id="t-git">Chaque branche a un rôle, chaque version un numéro</h2>
+    </div>
+    <figure class="schema" style="margin:0">
+      <svg viewBox="0 0 960 300" role="img" aria-label="Git Flow : feature vers develop, release vers main avec tag, hotfix depuis main">
+        <defs><marker id="fg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-fleche"/></marker></defs>
+        <text class="s-texte" x="20" y="54" font-weight="600">main</text>
+        <text class="s-texte" x="20" y="114" font-weight="600">hotfix/*</text>
+        <text class="s-texte" x="20" y="174" font-weight="600">release/*</text>
+        <text class="s-texte" x="20" y="234" font-weight="600">develop</text>
+        <text class="s-texte" x="20" y="284" font-weight="600">feature/*</text>
+        <line x1="130" y1="50" x2="940" y2="50" stroke="var(--encre)" stroke-width="3"/>
+        <line x1="130" y1="230" x2="940" y2="230" stroke="var(--bleu)" stroke-width="3"/>
+        <path class="s-trait" d="M200 230C230 230 230 280 260 280H360C390 280 390 230 420 230"/>
+        <circle cx="300" cy="280" r="6" fill="var(--gris)"/><circle cx="340" cy="280" r="6" fill="var(--gris)"/>
+        <text class="s-petit" x="250" y="268">feature/saisie-rapide</text>
+        <path class="s-trait" d="M480 230C510 230 510 170 540 170H600C630 170 630 50 660 50"/>
+        <path class="s-trait" d="M600 170C630 170 630 230 660 230"/>
+        <circle cx="570" cy="170" r="6" fill="var(--gris)"/>
+        <text class="s-petit" x="520" y="158">release/1.1.0</text>
+        <circle cx="660" cy="50" r="9" fill="var(--encre)"/>
+        <text class="s-texte" x="676" y="40" font-weight="600">v1.1.0</text>
+        <text class="s-petit" x="676" y="78">→ mis en ligne par toi</text>
+        <path class="s-trait" d="M760 50C790 50 790 110 820 110H840C870 110 870 50 900 50"/>
+        <path class="s-trait" d="M840 110C870 110 870 230 900 230"/>
+        <circle cx="900" cy="50" r="9" fill="var(--encre)"/>
+        <text class="s-texte" x="850" y="28" font-weight="600">v1.1.1</text>
+        <text class="s-petit" x="790" y="134">hotfix/1.1.1</text>
+        <circle cx="200" cy="230" r="6" fill="var(--bleu)"/><circle cx="420" cy="230" r="6" fill="var(--bleu)"/><circle cx="480" cy="230" r="6" fill="var(--bleu)"/>
+        <text class="s-petit" x="140" y="258">→ testé en local à chaque fusion</text>
+      </svg>
+    </figure>
+    <div class="grille trois">
+      <article class="carte">
+        <h3>Branches</h3>
+        <ul>
+          <li><code>main</code> : ce qui est en production, protégé.</li>
+          <li><code>develop</code> : prochaine version, testée en local.</li>
+          <li><code>feature/*</code> depuis develop, fusionnée en squash.</li>
+          <li><code>release/x.y.z</code> : gel, version, journal.</li>
+          <li><code>hotfix/x.y.z</code> depuis main, reportée sur develop.</li>
+        </ul>
+      </article>
+      <article class="carte">
+        <h3>Règles de fusion</h3>
+        <ul>
+          <li>Pull request obligatoire, jamais de push direct.</li>
+          <li>Pipeline CI au vert avant toute fusion.</li>
+          <li>Une relecture (toi ou Claude) par PR.</li>
+          <li>Titre de PR normé : <code>feat:</code>, <code>fix:</code>, <code>docs:</code>…</li>
+        </ul>
+      </article>
+      <article class="carte">
+        <h3>Versions</h3>
+        <ul>
+          <li>0.x pendant la construction, <code>1.0.0</code> à l'ouverture (la « V2 » de nos échanges).</li>
+          <li>SemVer : <code>1.1.0</code> nouvelle fonction, <code>1.1.1</code> correctif.</li>
+          <li>Tag <code>v1.1.0</code> sur main = paquet prêt, que tu mets en ligne.</li>
+          <li>Journal des changements généré par git-cliff, visible dans Réglages.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="t-cicd">
+    <div class="section-head">
+      <span class="eyebrow">Contrôles et mise en ligne</span>
+      <h2 id="t-cicd">Des contrôles automatiques, une mise en ligne à la main</h2>
+      <p>Chaque pull request passe les mêmes contrôles. Rien ne part en ligne tout seul : à chaque version, un script prépare le paquet sur ton PC, et tu le mets en ligne sur IONOS en suivant la procédure.</p>
+    </div>
+    <div class="section" style="gap:14px">
+      <div class="pipe">
+        <div class="pipe-tete"><h3>Contrôle continu</h3><span class="fichier">ci.yml · chaque pull request et chaque push</span></div>
+        <div class="etapes">
+          <span class="etape cle-e">Cœur : tests ≥ 95 %, dont tes totaux 2022-2026 retrouvés au centime</span>
+          <span class="etape">Web : lint, TypeScript, Vitest, build</span>
+          <span class="etape">API : Pint, Larastan, Pest sur MySQL</span>
+          <span class="etape">Parcours complets : Playwright</span>
+          <span class="etape">Accessibilité : axe, 0 erreur</span>
+          <span class="etape">Titre de PR normé</span>
+        </div>
+      </div>
+      <div class="pipe">
+        <div class="pipe-tete"><h3>Mise en ligne à la main</h3><span class="fichier">scripts/mise-en-ligne.sh, puis toi · à chaque version</span></div>
+        <div class="etapes">
+          <span class="etape">Sur ton PC : build de l'appli, dépendances PHP sans les outils de dev</span><span class="fl" aria-hidden="true">→</span>
+          <span class="etape cle-e">Paquet memome-vX.Y.Z prêt, avec sa notice</span><span class="fl" aria-hidden="true">→</span>
+          <span class="etape">Toi : sauvegarde, puis page de maintenance</span><span class="fl" aria-hidden="true">→</span>
+          <span class="etape">Envoi par SFTP ou rsync</span><span class="fl" aria-hidden="true">→</span>
+          <span class="etape">Migrations et caches</span><span class="fl" aria-hidden="true">→</span>
+          <span class="etape cle-e">Réouverture et /health</span>
+        </div>
+      </div>
+      <div class="pipe">
+        <div class="pipe-tete"><h3>Entretien</h3><span class="fichier">maintenance.yml · chaque semaine</span></div>
+        <div class="etapes">
+          <span class="etape">Audit des dépendances (composer, pnpm)</span>
+          <span class="etape">Mises à jour proposées (Renovate)</span>
+          <span class="etape">Vérification de la dernière sauvegarde Google Drive</span>
+        </div>
+      </div>
+    </div>
+    <div class="grille">
+      <article class="carte">
+        <h3>Mettre en ligne à la main sur IONOS</h3>
+        <ul>
+          <li><code>scripts/mise-en-ligne.sh</code> compile l'appli, installe les dépendances PHP sans les outils de dev et rassemble tout dans <code>mise-en-ligne/memome-vX.Y.Z/</code>, avec une notice. Rien à installer chez IONOS.</li>
+          <li>En SSH : <code>php artisan down --render="errors::503" --retry=15 --refresh=15</code>. La page de maintenance aux couleurs de MemoMe s'affiche ; l'appli installée continue sur sa copie locale et renvoie ses changements après.</li>
+          <li>Envoi du paquet par SFTP (FileZilla) ou rsync, sans toucher au <code>.env</code> ni au dossier <code>storage/</code> du serveur.</li>
+          <li><code>php artisan migrate --force</code>, <code>php artisan optimize</code>, puis <code>php artisan up</code> : <code>/api/v1/health</code> doit répondre.</li>
+          <li>Retour arrière : renvoyer le paquet de la version précédente, gardé dans <code>mise-en-ligne/</code>.</li>
+          <li>Une fois, dans l'espace IONOS : racine du sous-domaine sur <code>apps/api/public</code>, et une tâche cron par minute pour le planificateur (sauvegardes, rappels, e-mails). Le <code>.env</code> n'est jamais dans le dépôt.</li>
+        </ul>
+      </article>
+      <article class="carte">
+        <h3>Deux environnements pour l'instant</h3>
+        <div class="tableau" style="border:0">
+          <table style="min-width:0">
+            <tbody>
+              <tr><td><b>Local</b></td><td>Laragon, Mailpit, données d'exemple : tout est testé ici avant chaque version</td></tr>
+              <tr><td><b>Production</b></td><td>memome…, tes vraies données, mise en ligne par toi à chaque version</td></tr>
+              <tr><td><b>Préproduction</b></td><td>plus tard, avec le déploiement automatique</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="regle">Les tests automatiques n'utilisent jamais tes vraies notes, seulement des copies anonymisées. Sur ton PC, tu peux importer ta sauvegarde pour essayer.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="t-tests">
+    <div class="section-head">
+      <span class="eyebrow">Qualité</span>
+      <h2 id="t-tests">Ce qu'on teste, et avec quoi</h2>
+    </div>
+    <div class="tableau">
+      <table>
+        <thead><tr><th>Niveau</th><th>Ce qui est vérifié</th><th>Outil</th><th>Objectif</th></tr></thead>
+        <tbody class="num-tab">
+          <tr><td><b>Cœur</b></td><td>lecture des montants, FCFA, classement, totaux, échéances, saisie rapide, fusion de synchro ; tes 2 248 lignes donnent les totaux de l'Excel</td><td>Vitest</td><td>≥ 95 % du code</td></tr>
+          <tr><td><b>API</b></td><td>connexion par code, inscription fermée, synchro sans doublon, export, import, sauvegardes</td><td>Pest</td><td>≥ 80 % du code</td></tr>
+          <tr><td><b>Écrans</b></td><td>composants de la charte, états vides, d'erreur et hors connexion</td><td>Testing Library</td><td>écrans clés</td></tr>
+          <tr><td><b>Parcours complets</b></td><td>noter vite, éditer une note, déplacer une carte, saisir un mois, couper le réseau puis synchroniser, importer</td><td>Playwright</td><td>6 parcours</td></tr>
+          <tr><td><b>Accessibilité</b></td><td>contrastes, clavier, lecteur d'écran, zones tactiles de 44 px</td><td>axe + test manuel</td><td>0 erreur</td></tr>
+          <tr><td><b>Vrais appareils</b></td><td>ton iPhone (appli installée, hors connexion), ton PC, synchro de l'un à l'autre</td><td>liste de contrôle</td><td>chaque version</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="t-heberg">
+    <div class="section-head">
+      <span class="eyebrow">Hébergement et coûts</span>
+      <h2 id="t-heberg">Ton mutualisé suffit</h2>
+      <p>Une appli pour une personne tient très largement dans un mutualisé. Le passage sur VPS ne demanderait aucune réécriture.</p>
+    </div>
+    <div class="tableau">
+      <table>
+        <thead><tr><th>Option</th><th>Prix indicatif</th><th>Pour</th><th>Contre</th></tr></thead>
+        <tbody class="num-tab">
+          <tr><td><b>Ton mutualisé IONOS</b><span class="reco">recommandé</span></td><td>déjà payé</td><td>déjà en place, SSH confirmé, MySQL, domaine et e-mails au même endroit</td><td>pas de processus permanent ; quelques secondes de maintenance à chaque mise en ligne ; PHP en ligne de commande et cron à vérifier</td></tr>
+          <tr><td><b>VPS IONOS</b></td><td>quelques euros par mois (à confirmer sur ionos.fr)</td><td>maîtrise totale, Docker possible, même fournisseur</td><td>mises à jour système et sécurité à ta charge ; inutile pour une personne</td></tr>
+          <tr><td><b>Site statique seul</b></td><td>0 €</td><td>aucun serveur</td><td>pas de synchro entre l'iPhone et le PC, pas de sauvegarde de nuit</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grille trois">
+      <article class="carte">
+        <h3>À vérifier en SSH</h3>
+        <ul>
+          <li><code>php -v</code> et le nom exact du binaire (souvent <code>php8.3-cli</code>).</li>
+          <li>Accès MySQL et nombre de bases disponibles.</li>
+          <li>Tâches cron disponibles dans ton offre.</li>
+          <li>Racine d'un sous-domaine réglable sur un sous-dossier.</li>
+        </ul>
+      </article>
+      <article class="carte">
+        <h3>Outils gratuits</h3>
+        <ul>
+          <li>GitHub et GitHub Actions</li>
+          <li>API Google Drive</li>
+          <li>Sentry (erreurs), offre gratuite</li>
+          <li>UptimeRobot (disponibilité)</li>
+          <li>Renovate (dépendances)</li>
+        </ul>
+      </article>
+      <article class="carte">
+        <h3>Budget</h3>
+        <ul class="num-tab">
+          <li>Hébergement IONOS : déjà payé</li>
+          <li>Domaine : déjà acheté, un sous-domaine suffit</li>
+          <li>Compte développeur Apple : 99 € par an, seulement à l'étape App Store</li>
+          <li>Mac pour compiler l'appli iOS : à prévoir à cette étape (Mac loué dans le cloud possible)</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="t-secu">
+    <div class="section-head">
+      <span class="eyebrow">Confiance</span>
+      <h2 id="t-secu">Sécurité, vie privée, surveillance</h2>
+      <p>MemoMe contient tes finances, ta famille et tes projets : l'appli est privée de bout en bout.</p>
+    </div>
+    <div class="grille trois">
+      <article class="carte">
+        <h3>Sécurité</h3>
+        <ul>
+          <li>HTTPS partout, en-têtes de sécurité (CSP, HSTS).</li>
+          <li>Inscription fermée : seule ton adresse reçoit un code.</li>
+          <li>Codes hachés, valables 10 min, 5 essais ; limitation des requêtes.</li>
+          <li>Un jeton par appareil, révocable depuis Réglages (téléphone perdu).</li>
+          <li>Dépendances auditées chaque semaine.</li>
+        </ul>
+      </article>
+      <article class="carte">
+        <h3>Vie privée</h3>
+        <ul>
+          <li>Aucune page indexée : <code>noindex</code> et <code>robots.txt</code> fermé partout.</li>
+          <li>Aucun traceur, aucun service tiers en dehors de Google Drive, que tu choisis.</li>
+          <li>Sauvegardes chiffrées avant de quitter le serveur ; la clé n'est jamais dans le dépôt.</li>
+          <li>Export complet et effacement en un clic.</li>
+        </ul>
+      </article>
+      <article class="carte">
+        <h3>Surveillance</h3>
+        <ul>
+          <li>Erreurs de l'appli et de l'API remontées dans Sentry, sans le contenu de tes notes.</li>
+          <li>Alerte si <code>/health</code> ne répond plus.</li>
+          <li>E-mail si la sauvegarde de nuit échoue.</li>
+          <li>Journaux Laravel quotidiens, gardés 14 jours.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="t-mobile">
+    <div class="section-head">
+      <span class="eyebrow">iPhone</span>
+      <h2 id="t-mobile">MemoMe sur ton iPhone, en deux temps</h2>
+      <p>Pas besoin d'attendre l'App Store : la PWA s'installe dès la mise en ligne. L'appli iOS vient ensuite, avec le même code.</p>
+    </div>
+    <ol class="etapes-ios">
+      <li><b>Mise en ligne</b><span>Dans Safari, Partager puis « Sur l'écran d'accueil » : icône MemoMe, plein écran, sans barre Safari.</span></li>
+      <li><b>Hors connexion</b><span>L'appli s'ouvre et enregistre sans réseau, puis renvoie tout dès que le réseau revient.</span></li>
+      <li><b>Rappels</b><span>Notifications des échéances sur l'appli installée (iOS 16.4 et plus), et un e-mail le matin en secours.</span></li>
+      <li><b>App Store, plus tard</b><span>Capacitor emballe les mêmes écrans : TestFlight puis App Store, notifications natives, sauvegarde iCloud directe.</span></li>
+    </ol>
+    <div class="grille trois">
+      <article class="carte">
+        <h3>Ce que la PWA fait déjà</h3>
+        <ul>
+          <li>Icône, plein écran, ouverture rapide.</li>
+          <li>Hors connexion complet.</li>
+          <li>Notifications web des échéances.</li>
+          <li>Partager une sauvegarde vers Fichiers ou iCloud Drive.</li>
+        </ul>
+      </article>
+      <article class="carte">
+        <h3>Ce qu'apportera l'appli iOS</h3>
+        <ul>
+          <li>Présence dans l'App Store, mises à jour par Apple.</li>
+          <li>Sauvegarde directe dans iCloud Drive.</li>
+          <li>« Partager vers MemoMe » depuis n'importe quelle appli.</li>
+          <li>Un widget « Bientôt », en Swift, en option.</li>
+        </ul>
+      </article>
+      <article class="carte">
+        <h3>Ce qu'il faudra à ce moment-là</h3>
+        <ul>
+          <li>Compte développeur Apple (99 € par an).</li>
+          <li>Un Mac pour compiler, ou un Mac loué dans le cloud (GitHub Actions macOS, Codemagic).</li>
+          <li>Rien à changer dans l'API : les jetons d'appareil sont prévus dès la version hébergée.</li>
+        </ul>
+        <div class="puces"><span class="puce a">à décider plus tard</span></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="t-modules">
+    <div class="section-head">
+      <span class="eyebrow">Modules de l'appli</span>
+      <h2 id="t-modules">Douze modules, dont un prévu pour plus tard</h2>
+      <p>Chaque écran du prototype appartient à un module. Le tableau dit ce qu'il demande côté serveur et dans quel sprint il est construit. La planche et l'écran Charte restent des outils du prototype.</p>
+    </div>
+    <div class="tableau">
+      <table>
+        <thead><tr><th>Module</th><th>Écrans du prototype</th><th>Côté serveur et données</th><th>Sprint</th></tr></thead>
+        <tbody>
+          <tr><td><b>Socle commun</b></td><td>composants de la charte, thèmes clair, sombre et automatique, menu latéral sur ordinateur, onglets sur mobile, appli installable</td><td>contrôles automatiques, paquet de mise en ligne, sous-domaine</td><td class="m">S0 · S2</td></tr>
+          <tr><td><b>Maintenance et erreurs</b></td><td>page de maintenance, page introuvable, état hors connexion</td><td>page 503 de Laravel</td><td class="m">S0 · S2</td></tr>
+          <tr><td><b>Connexion</b></td><td>connexion (lien et code)</td><td><code>/auth</code>, e-mail à la charte, jetons d'appareil</td><td class="m">S5</td></tr>
+          <tr><td><b>Accueil et saisie rapide</b></td><td>accueil : champ « Noter quelque chose… », Bientôt, Modifiées récemment, raccourcis</td><td>cœur (saisie rapide, échéances), IndexedDB</td><td class="m">S3</td></tr>
+          <tr><td><b>Catégories et notes</b></td><td>catégorie en liste, catégorie en tableau (glisser-déposer), note (cases, échéance, statut, étoile)</td><td><code>notes</code>, <code>categories</code>, corbeille</td><td class="m">S3</td></tr>
+          <tr><td><b>Échéances et objectifs</b></td><td>échéances, objectifs</td><td>cœur (échéances, avancement)</td><td class="m">S4</td></tr>
+          <tr><td><b>Recherche</b></td><td>chercher (notes et lignes de budget)</td><td>sur l'appareil, sans serveur</td><td class="m">S4</td></tr>
+          <tr><td><b>Argent</b></td><td>argent, budget de l'année, mois et saisie rapide</td><td><code>budgets</code>, <code>budget_lines</code>, <code>label_dictionary</code>, cœur (montants, classement, totaux)</td><td class="m">S4</td></tr>
+          <tr><td><b>Synchronisation</b></td><td>état « Enregistré » sur tous les écrans, appareils connectés</td><td><code>/sync</code>, file d'envoi hors connexion</td><td class="m">S5</td></tr>
+          <tr><td><b>Réglages, import et données</b></td><td>réglages, import des notes</td><td><code>/export</code>, <code>/import</code>, effacement</td><td class="m">S5 · S6</td></tr>
+          <tr><td><b>Sauvegardes et rappels</b></td><td>réglages (sauvegardes, rappels)</td><td>cron, API Google Drive, export pour Raccourcis, notifications web, e-mail du matin</td><td class="m">S6</td></tr>
+          <tr><td><b>Appli iOS</b> <span class="etiq">plus tard</span></td><td>tous les écrans, repris par Capacitor</td><td>jetons d'appareil (déjà prévus), iCloud, notifications natives</td><td class="m">M1</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="t-fdr">
+    <div class="section-head">
+      <span class="eyebrow">Feuille de route</span>
+      <h2 id="t-fdr">Huit sprints jusqu'à la version 1.0</h2>
+      <p>Une session correspond à environ une demi-journée de travail. Clique sur l'état d'une tâche pour la faire passer de « À faire » à « En cours », puis « Fait » : l'avancement est enregistré et je le relis au début de chaque session. Le prototype reste ton outil au quotidien jusqu'à la bascule (sprint 7).</p>
+    </div>
+    <div class="fdr-resume" id="fdr-resume">
+      <div class="cle"><span class="eyebrow">Avancement</span><span class="valeur num-tab" id="r-pct">0 %</span><span class="detail" id="r-faites">0 tâche faite</span></div>
+      <div class="cle"><span class="eyebrow">Sessions estimées</span><span class="valeur num-tab" id="r-sessions">0</span><span class="detail">hors « Plus tard », à estimer</span></div>
+      <div class="cle fdr-prochaine"><span class="eyebrow">Prochaine session</span><span class="valeur" id="r-prochaine">—</span><span class="detail" id="r-prochaine-sprint"></span></div>
+    </div>
+    <div class="fdr-barre">
+      <div class="vues" role="tablist" aria-label="Vues de la feuille de route">
+        <button type="button" role="tab" id="v-sprints" data-vue="sprints" aria-selected="true">Sprints</button>
+        <button type="button" role="tab" id="v-taches" data-vue="taches" aria-selected="false">Tâches</button>
+        <button type="button" role="tab" id="v-tableau" data-vue="tableau" aria-selected="false">Tableau</button>
+      </div>
+      <p class="fdr-note" id="fdr-note" role="status"></p>
+    </div>
+    <div id="fdr-vue"></div>
+  </section>
+
+  <section class="valider" aria-labelledby="t-valider">
+    <span class="eyebrow">Décisions · 31 décembre 2026</span>
+    <h2 id="t-valider">Le cadrage est validé, le sprint 0 peut commencer</h2>
+    <ul>
+      <li class="ok">La stack Laravel + React (PWA) + MySQL, en monorepo, avec l'appli iOS Capacitor dans le même dépôt plus tard. Les écrans du prototype sont réécrits en React ; sa logique et sa charte sont reprises.</li>
+      <li class="ok">La connexion sans mot de passe : un lien et un code à 6 chiffres par e-mail, un seul compte (le tien), chaque appareil connecté un an.</li>
+      <li class="ok">Les trois sauvegardes chiffrées : serveur et Google Drive chaque nuit (30 copies sur le serveur), iCloud Drive chaque soir par l'appli Raccourcis.</li>
+      <li class="ok">Pas de déploiement automatique pour l'instant : l'appli tourne d'abord en local, et tu la mets en ligne toi-même sur IONOS avec le paquet et la procédure préparés à chaque version.</li>
+      <li><span>Avant ta première mise en ligne : le domaine exact pour <code>memome.</code> et le résultat de <code>php -v</code> en SSH chez IONOS.</span></li>
+    </ul>
+  </section>
+
+  <footer class="sources">
+    <span>IONOS : <a href="https://www.ionos.com/help/hosting/using-php-for-web-projects/installing-php-composer-in-ionos-web-hosting/">Composer sur l'hébergement web (accès SSH requis)</a>. Prix des offres à confirmer sur ionos.fr.</span>
+    <span>Apple : <a href="https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/">notifications web pour les applis installées sur l'écran d'accueil (iOS 16.4)</a>. Capacitor : <a href="https://capacitorjs.com/docs/ios">compilation iOS avec Xcode</a>.</span>
+    <span>Point de départ : prototype <code>maquettes/memome-prototype.html</code>, proposition <code>PROPOSITION.md</code>, analyse <code>Analyse dépenses 2022-2026.xlsx</code>.</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  // Plan des sprints : [identifiant, tâche, détail, sessions (null = à estimer)]
+  const SPRINTS = [
+    { id: "s0", num: "Sprint 0", titre: "Le socle", but: "Un dépôt, des contrôles automatiques et une appli qui tourne en local avant la première fonctionnalité.", livrable: "« Bonjour MemoMe » tourne en local, les contrôles passent au vert, et un paquet de mise en ligne est prêt avec sa procédure.", depend: "Cadrage validé.", taches: [
+      ["s0-1", "Dépôt GitHub privé", "hors de OneDrive, branches main et develop protégées, modèles de PR", 0.5],
+      ["s0-2", "Monorepo pnpm", "apps/web, apps/api, packages/core, tools", 1],
+      ["s0-3", "Conventions", "EditorConfig, lint, Prettier, Pint, commitlint, CONTRIBUTING", 0.5],
+      ["s0-4", "API Laravel", "/api/v1/health, documentation Scramble, premiers tests Pest", 1],
+      ["s0-5", "Appli React", "Vite, PWA de base, Tailwind branché sur les jetons de MemoMe", 1],
+      ["s0-6", "Pipeline ci.yml au vert", "lint, tests et build du web, du cœur et de l’API ; ne met rien en ligne", 1],
+      ["s0-7", "Tourner en local", "Laragon : base MySQL, Mailpit, adresse memome.localhost, données d’exemple", 0.5],
+      ["s0-8", "Paquet de mise en ligne", "script qui compile et rassemble l’appli, page de maintenance 503, notice", 1],
+      ["s0-9", "Procédure IONOS, avec toi", "php -v en SSH, base, sous-domaine, .env, cron, retour arrière", 0.5],
+      ["s0-10", "Documentation", "README, fiches ADR 01 à 10, procédure de mise en ligne", 0.5]
+    ]},
+    { id: "s1", num: "Sprint 1", titre: "Le cœur", but: "Toutes les règles de MemoMe écrites une fois, en TypeScript pur, et testées.", livrable: "Le paquet packages/core, qui retrouve au centime les totaux de tes 5 ans de dépenses.", depend: "Sprint 0.", taches: [
+      ["s1-1", "Modèle du domaine", "note, catégorie, case, statut, échéance, objectif, budget, ligne", 1],
+      ["s1-2", "Lecture des montants", "Libellé:montant, k, M, f, les « + », les parenthèses et les « max », conversion FCFA", 1],
+      ["s1-3", "Classement des lignes", "dictionnaire appris, mots clés, 5 groupes de dépenses et 5 types d’entrées", 0.5],
+      ["s1-4", "Totaux et budget", "mois, année, moyenne par groupe face au prévu", 0.5],
+      ["s1-5", "Saisie rapide et échéances", "#catégorie, @date, en retard, cette semaine, ce mois-ci", 0.5],
+      ["s1-6", "Fusion de la synchronisation", "identifiants créés sur l’appareil, le plus récent gagne, suppressions, sans doublon", 1],
+      ["s1-7", "Tests avec tes vraies données", "couverture ≥ 95 %, 2 248 lignes, totaux de l’Excel retrouvés", 0.5]
+    ]},
+    { id: "s2", num: "Sprint 2", titre: "Intégration de la maquette : fondations", but: "Les composants et les mises en page du prototype, en vrai code.", livrable: "On navigue dans tous les écrans de l’appli, à la charte, sans données.", depend: "Sprint 0.", taches: [
+      ["s2-1", "Composants de la charte", "boutons à plat, rangées, cartes, puces d’échéance, champs, barres, en React", 1.5],
+      ["s2-2", "Thèmes", "clair, sombre, automatique comme l’appareil", 0.5],
+      ["s2-3", "Mises en page", "menu latéral et catégories sur ordinateur, onglets en bas sur mobile", 1],
+      ["s2-4", "Routes des écrans", "tous les écrans du prototype, branchés à vide", 0.5],
+      ["s2-5", "Pages d’erreur", "maintenance 503, page introuvable, hors connexion, à la charte", 0.5],
+      ["s2-6", "Accessibilité de base", "focus visibles, contrastes, zones de 44 px, lecteur d’écran", 0.5]
+    ]},
+    { id: "s3", num: "Sprint 3", titre: "Noter", but: "Noter, ranger et retrouver ses notes, sur l’appareil.", livrable: "On note vite, on range par catégorie, en liste ou en tableau, même sans réseau.", depend: "Sprints 1 et 2.", taches: [
+      ["s3-1", "Stockage local", "IndexedDB avec Dexie : notes et catégories", 1],
+      ["s3-2", "Accueil et saisie rapide", "« Noter quelque chose… », Bientôt, Modifiées récemment", 1],
+      ["s3-3", "Catégories en liste", "deux panneaux sur ordinateur, une liste sur mobile", 1],
+      ["s3-4", "Tableau façon Trello", "À faire, En cours, Fait ; glisser-déposer sur ordinateur, carrousel sur mobile", 1],
+      ["s3-5", "Éditeur de note", "enregistré pendant la frappe, cases à cocher, échéance, statut, étoile, corbeille", 1.5],
+      ["s3-6", "Catégories modifiables", "renommer, couleur, ordre, vue par défaut", 0.5],
+      ["s3-7", "Tests du parcours", "Playwright et axe sur la prise de notes", 0.5]
+    ]},
+    { id: "s4", num: "Sprint 4", titre: "Retrouver et compter", but: "Échéances, objectifs, recherche et budget.", livrable: "On voit ce qui arrive, on cherche partout et on tient son budget du mois.", depend: "Sprint 3.", taches: [
+      ["s4-1", "Échéances", "en retard, cette semaine, ce mois-ci, plus tard", 0.5],
+      ["s4-2", "Objectifs", "notes étoilées, avancement par les cases", 0.5],
+      ["s4-3", "Recherche", "notes et lignes de budget, avec le total dépensé", 0.5],
+      ["s4-4", "Argent et budgets", "carte par année, groupes face au prévu, mois par mois", 1],
+      ["s4-5", "Écran du mois", "saisie comme dans tes notes, coller un mois entier, lignes non comprises gardées", 1],
+      ["s4-6", "Corriger une ligne", "changer le groupe : le dictionnaire apprend", 0.5],
+      ["s4-7", "Tests du parcours", "Playwright sur les échéances et la saisie d’un mois", 0.5]
+    ]},
+    { id: "s5", num: "Sprint 5", titre: "Compte, synchronisation et import", but: "Retrouver ses notes sur l’iPhone et le PC, sans mot de passe.", livrable: "Connexion par code, synchro sans doublon, tes notes du prototype importées en local.", depend: "Sprint 4.", taches: [
+      ["s5-1", "Connexion sans mot de passe", "lien et code dans le même e-mail, inscription fermée à ton adresse", 1.5],
+      ["s5-2", "Appareils connectés", "un jeton par appareil, valable un an, déconnexion à distance", 0.5],
+      ["s5-3", "API de synchronisation", "GET et POST /sync, le plus récent gagne, sans doublon", 1.5],
+      ["s5-4", "File hors connexion", "envoi au retour du réseau, état « Enregistré » sur chaque écran", 1],
+      ["s5-5", "Import depuis le prototype", "export JSON du prototype vers POST /import : 59 notes et budget 2026", 0.5],
+      ["s5-6", "Export et effacement", "tout en JSON, effacement confirmé", 0.5],
+      ["s5-7", "Documentation de l’API", "Scramble sur /docs/api, réservée à ta session", 0.5],
+      ["s5-8", "Tests", "Pest sur la connexion et la synchro, Playwright hors connexion puis en ligne", 0.5]
+    ]},
+    { id: "s6", num: "Sprint 6", titre: "Sauvegardes et rappels", but: "Ne rien perdre, ne rien oublier.", livrable: "Une sauvegarde chiffrée chaque nuit sur le serveur et dans Google Drive, une chaque soir dans iCloud Drive, et les rappels d’échéance.", depend: "Sprint 5.", taches: [
+      ["s6-1", "Sauvegarde de nuit", "export JSON chiffré, 30 copies, e-mail si elle échoue", 0.5],
+      ["s6-2", "Google Drive", "autorisation une fois, envoi chaque nuit dans le dossier MemoMe", 1.5],
+      ["s6-3", "iCloud Drive par Raccourcis", "export à jeton dédié, raccourci iPhone fourni, procédure pas à pas", 0.5],
+      ["s6-4", "Restaurer une sauvegarde", "depuis le serveur ou un fichier, avec aperçu avant de remplacer", 0.5],
+      ["s6-5", "E-mail du matin", "les échéances du jour et celles en retard", 0.5],
+      ["s6-6", "Notifications sur l’iPhone", "notifications web de l’appli installée, iOS 16.4 et plus", 1]
+    ]},
+    { id: "s7", num: "Sprint 7", titre: "Qualité et bascule", but: "Vérifier sur ton iPhone et ton PC, puis quitter le prototype.", livrable: "La version 1.0.0 en ligne, mise en ligne par toi, installée sur ton iPhone, avec toutes tes notes.", depend: "Sprints 5 et 6.", taches: [
+      ["s7-1", "Ton iPhone et ton PC", "installation, hors connexion, synchro de l’un à l’autre", 1],
+      ["s7-2", "Audit d’accessibilité", "axe et test manuel", 0.5],
+      ["s7-3", "Performance", "ouverture en moins d’une seconde une fois installée, saisie instantanée", 0.5],
+      ["s7-4", "Surveillance", "Sentry, UptimeRobot, contrôle des sauvegardes", 0.5],
+      ["s7-5", "Bascule depuis le prototype", "après ta mise en ligne : dernier export, import, vérification des totaux", 0.5],
+      ["s7-6", "Version 1.0.0", "journal des changements, tag, paquet prêt ; tu la mets en ligne", 0.5]
+    ]},
+    { id: "d1", num: "Plus tard · déploiement", titre: "Déploiement automatique", plusTard: true, but: "Mettre en ligne sans geste manuel, quand tu le décideras.", livrable: "Chaque fusion part en préproduction, chaque tag en production, avec retour arrière.", depend: "Ta décision. Le paquet et la procédure du sprint 0 servent de base.", taches: [
+      ["d1-1", "Clé de déploiement et secrets", "clé SSH dédiée, secrets dans les environnements GitHub", null],
+      ["d1-2", "Préproduction", "sous-domaine staging.memome., base séparée, mot de passe", null],
+      ["d1-3", "Pipelines de déploiement", "develop vers la préproduction, tag vers la production avec validation", null],
+      ["d1-4", "Retour arrière automatique", "redéployer le tag précédent, test de fumée", null]
+    ]},
+    { id: "m1", num: "Plus tard · iOS", titre: "Appli iOS, dans le même dépôt", plusTard: true, but: "MemoMe dans l’App Store, avec les mêmes écrans grâce à Capacitor.", livrable: "L’appli sur TestFlight, puis dans l’App Store.", depend: "Version 1.0.", taches: [
+      ["m1-1", "Compiler sans Mac à soi", "choisir : Mac, GitHub Actions macOS ou Codemagic", null],
+      ["m1-2", "Compte développeur Apple", "inscription, certificats, identifiant de l’appli", null],
+      ["m1-3", "Coque Capacitor", "apps/ios, icônes, écran de démarrage, jetons d’appareil", null],
+      ["m1-4", "iCloud et notifications natives", "sauvegarde directe dans iCloud Drive, rappels natifs", null],
+      ["m1-5", "Partager vers MemoMe", "extension de partage, widget « Bientôt » en option", null],
+      ["m1-6", "TestFlight puis App Store", "fiche, captures, confidentialité, publication", null]
+    ]}
+  ];
+  const ETATS = ["a_faire", "en_cours", "fait"];
+  const LIBELLES = { a_faire: "À faire", en_cours: "En cours", fait: "Fait" };
+  const etat = {};
+  let db = null, lectureSeule = false, vue = "sprints", filtre = "s0";
+  const enCoursEcriture = {};
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs, ...kids) => {
+    const n = document.createElement(tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") n.className = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v);
+    }
+    for (const k of kids) if (k != null) n.append(k);
+    return n;
+  };
+  const etatDe = (id) => etat[id] || "a_faire";
+  const sessions = (n) => n == null ? "à estimer" : (String(n).replace(".", ",") + (n > 1 ? " sessions" : " session"));
+  const somme = (sp) => sp.taches.reduce((s, t) => s + (t[3] || 0), 0);
+  const faites = (sp) => sp.taches.filter((t) => etatDe(t[0]) === "fait").length;
+  const statutSprint = (sp) => {
+    const f = faites(sp), c = sp.taches.some((t) => etatDe(t[0]) === "en_cours");
+    if (f === sp.taches.length) return ["fini", "Terminé"];
+    if (sp.bloque) return ["bloque", "Bloqué"];
+    if (sp.plusTard) return ["", "Plus tard"];
+    if (f > 0 || c) return ["cours", "En cours"];
+    return ["", "À venir"];
+  };
+
+  try { const v = localStorage.getItem("memome-cadrage-vue"); if (v && ["sprints", "taches", "tableau"].includes(v)) vue = v; } catch (e) {}
+  try { const f = localStorage.getItem("memome-cadrage-filtre"); if (f && SPRINTS.some((s) => s.id === f)) filtre = f; } catch (e) {}
+
+  function boutonEtat(t) {
+    const e = etatDe(t[0]);
+    return el("button", { type: "button", class: "btn-etat", "data-etat": e, "aria-label": t[1] + " : " + LIBELLES[e] + ". Changer l’état", ...(db && !lectureSeule ? {} : { disabled: "" }), onclick: () => changer(t[0]) }, LIBELLES[e]);
+  }
+
+  async function changer(id) {
+    if (!db || lectureSeule) return;
+    const suivant = ETATS[(ETATS.indexOf(etatDe(id)) + 1) % ETATS.length];
+    etat[id] = suivant;
+    rendre();
+    const precedent = enCoursEcriture[id] || Promise.resolve();
+    enCoursEcriture[id] = precedent.then(async () => {
+      try { await db.collection("avancement").doc(id).set({ etat: etat[id] }); }
+      catch (err) {
+        if (err && err.code === "invalid_argument") { lectureSeule = true; note("Tu peux lire l’avancement, mais pas le modifier depuis ce compte."); rendre(); }
+        else note("L’enregistrement a échoué. Réessaie dans un instant.");
+      }
+    });
+  }
+
+  function note(t) { $("fdr-note").textContent = t; }
+
+  function resume() {
+    const suivis = SPRINTS.filter((s) => !s.plusTard);
+    const toutes = suivis.flatMap((s) => s.taches);
+    const n = toutes.filter((t) => etatDe(t[0]) === "fait").length;
+    $("r-pct").textContent = Math.round(n / toutes.length * 100) + " %";
+    $("r-faites").textContent = n + " tâche" + (n > 1 ? "s" : "") + " faite" + (n > 1 ? "s" : "") + " sur " + toutes.length;
+    const total = suivis.reduce((s, sp) => s + somme(sp), 0);
+    $("r-sessions").textContent = String(total).replace(".", ",");
+    let prochaine = null;
+    for (const sp of suivis) {
+      if (sp.bloque) continue;
+      const t = sp.taches.find((t) => etatDe(t[0]) === "en_cours") || sp.taches.find((t) => etatDe(t[0]) === "a_faire");
+      if (t) { prochaine = [sp, t]; break; }
+    }
+    $("r-prochaine").textContent = prochaine ? prochaine[1][1] : "Tout est fait";
+    $("r-prochaine-sprint").textContent = prochaine ? prochaine[0].num + " · " + prochaine[0].titre + " · " + sessions(prochaine[1][3]) : "";
+  }
+
+  function vueSprints() {
+    return el("div", { class: "sprints" }, ...SPRINTS.map((sp) => {
+      const [cls, lib] = statutSprint(sp);
+      const pct = Math.round(faites(sp) / sp.taches.length * 100);
+      return el("button", { type: "button", class: "sp" + (sp.plusTard ? " plus-tard" : ""), onclick: () => { filtre = sp.id; montrer("taches"); } },
+        el("div", { class: "sp-haut" }, el("span", { class: "sp-num" }, sp.num), el("span", { class: "etiq " + cls }, lib)),
+        el("h3", null, sp.titre),
+        el("p", null, sp.but),
+        el("div", { class: "jauge", role: "img", "aria-label": pct + " % des tâches faites" }, el("i", { style: "width:" + pct + "%" })),
+        el("div", { class: "sp-bas" }, el("span", null, faites(sp) + " / " + sp.taches.length + " tâches"), el("span", null, somme(sp) ? sessions(somme(sp)) : "à estimer"))
+      );
+    }));
+  }
+
+  function filtres(avecTous) {
+    const choix = (avecTous ? [{ id: "tous", num: "Tous" }] : []).concat(SPRINTS);
+    return el("div", { class: "filtres", role: "group", "aria-label": "Choisir un sprint" }, ...choix.map((sp) =>
+      el("button", { type: "button", "aria-pressed": String(filtre === sp.id), onclick: () => { filtre = sp.id; try { localStorage.setItem("memome-cadrage-filtre", sp.id); } catch (e) {} rendre(); } }, sp.num)
+    ));
+  }
+
+  function vueTaches() {
+    if (filtre === "tous") filtre = "s0";
+    const sp = SPRINTS.find((s) => s.id === filtre) || SPRINTS[0];
+    const [cls, lib] = statutSprint(sp);
+    return el("div", null, filtres(false),
+      el("div", { class: "detail-sprint" },
+        el("div", { class: "sp-haut" }, el("h3", null, sp.num + " · " + sp.titre), el("span", { class: "etiq " + cls }, sp.bloque && lib === "Bloqué" ? sp.bloque : lib)),
+        el("dl", null,
+          el("dt", null, "Objectif"), el("dd", null, sp.but),
+          el("dt", null, "Livrable"), el("dd", null, sp.livrable),
+          el("dt", null, "Dépend de"), el("dd", null, sp.depend),
+          el("dt", null, "Charge"), el("dd", null, somme(sp) ? sessions(somme(sp)) : "à estimer")),
+        el("ul", { class: "taches" }, ...sp.taches.map((t) => el("li", { class: "tache " + etatDe(t[0]) },
+          el("div", null, el("b", null, t[1]), el("span", null, t[2])),
+          el("div", { class: "meta-t" }, el("span", { class: "sess" }, sessions(t[3])), boutonEtat(t)))))
+      ));
+  }
+
+  function vueTableau() {
+    const liste = SPRINTS.filter((s) => filtre === "tous" || s.id === filtre);
+    const col = (e) => {
+      const items = liste.flatMap((sp) => sp.taches.filter((t) => etatDe(t[0]) === e).map((t) => [sp, t]));
+      return el("section", { class: "col", "aria-label": LIBELLES[e] },
+        el("h3", null, el("span", null, LIBELLES[e]), el("span", { class: "sess" }, String(items.length))),
+        ...items.map(([sp, t]) => el("div", { class: "carte-t" }, el("b", null, t[1]),
+          el("div", { class: "bas" }, el("span", { class: "sess" }, sp.num + " · " + sessions(t[3])), boutonEtat(t)))));
+    };
+    return el("div", null, filtres(true), el("div", { class: "kanban" }, col("a_faire"), col("en_cours"), col("fait")));
+  }
+
+  function rendre() {
+    resume();
+    for (const b of document.querySelectorAll(".vues button")) b.setAttribute("aria-selected", String(b.dataset.vue === vue));
+    const zone = $("fdr-vue");
+    zone.replaceChildren(vue === "taches" ? vueTaches() : vue === "tableau" ? vueTableau() : vueSprints());
+  }
+
+  function montrer(v) { vue = v; try { localStorage.setItem("memome-cadrage-vue", v); localStorage.setItem("memome-cadrage-filtre", filtre); } catch (e) {} rendre(); }
+  for (const b of document.querySelectorAll(".vues button")) b.addEventListener("click", () => montrer(b.dataset.vue));
+
+  note("Connexion à l’avancement…");
+  rendre();
+
+  (async () => {
+    try { db = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { db = null; }
+    if (!db) { note("L’avancement s’enregistre quand la page est ouverte dans claude.ai, connecté."); rendre(); return; }
+    const minuteur = setTimeout(() => note("L’avancement n’est pas encore chargé ; il peut ne pas être à jour."), 10000);
+    db.collection("avancement").onSnapshot((snap) => {
+      for (const k of Object.keys(etat)) delete etat[k];
+      for (const d of snap.docs) { const v = d.exists ? d.data() : null; if (v && ETATS.includes(v.etat)) etat[d.id] = v.etat; }
+      if (!snap.metadata.fromCache) { clearTimeout(minuteur); note(""); }
+      rendre();
+    }, () => { clearTimeout(minuteur); note("L’avancement ne peut pas être chargé pour le moment."); });
+  })();
+})();
+</script>
