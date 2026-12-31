@@ -3,7 +3,11 @@ import {
   CategorieRefusee,
   categoriesFixes,
   creerCategorie,
+  dansLOrdre,
   estCategorieFixe,
+  modifierCategorie,
+  nomDejaPris,
+  placerCategorie,
   renommerCategorie,
   supprimerCategorie,
 } from './categories.ts'
@@ -57,5 +61,53 @@ describe('catégories', () => {
   it('refuse de supprimer une catégorie fixe', () => {
     const [notesRapides] = categoriesFixes(quand)
     expect(() => supprimerCategorie(notesRapides, [], apres)).toThrow(/catégories fixes/)
+  })
+
+  it('modifie le nom, la couleur et l’affichage ; Argent reste en argent', () => {
+    const c = creerCategorie({ id: 'f', nom: 'Famille', couleur: '#B0567A', ordre: 1 }, quand)
+    expect(modifierCategorie(c, { couleur: '#3F72AF', vue: 'tableau' }, apres)).toMatchObject({
+      nom: 'Famille',
+      couleur: '#3F72AF',
+      vue: 'tableau',
+      modifieLe: apres.instant,
+    })
+    expect(() => modifierCategorie(c, { nom: ' ' }, apres)).toThrow(CategorieRefusee)
+    expect(() => modifierCategorie(c, { vue: 'argent' }, apres)).toThrow(/réservé/)
+    const argent = categoriesFixes(quand)[1]
+    expect(modifierCategorie(argent, { nom: 'Budget', vue: 'liste' }, apres)).toMatchObject({
+      nom: 'Budget',
+      vue: 'argent',
+    })
+  })
+
+  it('repère un nom déjà pris, aux accents près, sauf la catégorie elle-même', () => {
+    const cats = [
+      creerCategorie({ id: 'sante', nom: 'Santé', couleur: '#000', ordre: 0 }, quand),
+      {
+        ...creerCategorie({ id: 'x', nom: 'Voyages', couleur: '#000', ordre: 1 }, quand),
+        supprimeLe: apres.instant,
+      },
+    ]
+    expect(nomDejaPris('sante', cats)).toBe(true)
+    expect(nomDejaPris(' SANTÉ ', cats, 'sante')).toBe(false)
+    expect(nomDejaPris('Voyages', cats)).toBe(false)
+  })
+
+  it('place une catégorie dans le menu et ne renvoie que celles qui bougent', () => {
+    const cats = ['a', 'b', 'c', 'd'].map((id, ordre) =>
+      creerCategorie({ id, nom: id, couleur: '#000', ordre }, quand),
+    )
+    const bougees = placerCategorie(cats, 'd', 1, apres)
+    expect(bougees.map((c) => [c.id, c.ordre])).toEqual([
+      ['d', 1],
+      ['b', 2],
+      ['c', 3],
+    ])
+    expect(bougees.every((c) => c.modifieLe === apres.instant)).toBe(true)
+    const apresDeplacement = cats.map((c) => bougees.find((b) => b.id === c.id) ?? c)
+    expect(dansLOrdre(apresDeplacement).map((c) => c.id)).toEqual(['a', 'd', 'b', 'c'])
+    expect(placerCategorie(cats, 'a', 99, apres).map((c) => c.id)).toEqual(['b', 'c', 'd', 'a'])
+    expect(placerCategorie(cats, 'b', 1, apres)).toEqual([])
+    expect(() => placerCategorie(cats, 'z', 0, apres)).toThrow(CategorieRefusee)
   })
 })
