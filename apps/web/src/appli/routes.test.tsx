@@ -64,11 +64,13 @@ describe('tous les écrans, sans aucune donnée', () => {
     },
   )
 
-  it('l’accueil invite à importer et dit qu’il n’y a rien à décider', () => {
+  it('l’accueil invite à importer et à créer le budget de l’année', () => {
     ouvrir('/', donneesVides())
     expect(screen.getByText('Tes notes du prototype viendront ici')).toBeTruthy()
-    expect(screen.getByText('Rien à décider aujourd’hui.')).toBeTruthy()
-    expect(screen.getByText('Aucun budget prévu ce mois-ci')).toBeTruthy()
+    const annee = JOUR.slice(0, 4)
+    expect(screen.getByText(`Pas encore de budget ${annee}`)).toBeTruthy()
+    expect(screen.getByRole('link', { name: new RegExp(`Créer le budget ${annee}`) })).toBeTruthy()
+    expect(screen.getByText(/Rien de noté en/)).toBeTruthy()
   })
 
   it('les échéances disent comment en ajouter', () => {

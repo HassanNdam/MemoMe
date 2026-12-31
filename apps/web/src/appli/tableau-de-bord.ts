@@ -27,6 +27,8 @@ export interface GroupeDuMois {
 
 export interface TableauDeBord {
   mois: CleMois
+  /** L'année a un budget : sans lui, l'accueil propose de le créer. */
+  aBudget: boolean
   depense: Centimes
   prevu: Centimes
   /** Ce qu'on aura dépensé à la fin du mois au rythme actuel ; null le dernier jour ou sans dépense. */
@@ -49,8 +51,9 @@ export interface TableauDeBord {
 const JOURS_ENDORMIE = 30
 
 /**
- * Ce que montre l'accueil, calculé par le cœur à partir des données. Le sprint 2 l'affiche ;
- * le sprint 4 (s4-8) le vérifie sur les vraies données et l'affine.
+ * Ce que montre l'accueil, calculé par le cœur à partir des données : de quoi décider d'un coup
+ * d'œil (s4-8). Relu sur les vraies données le 1er janvier 2027 : un mois ou une année qui
+ * commence ne doit pas montrer que des zéros.
  */
 export function tableauDeBord(d: EtatDonnees): TableauDeBord {
   const auj = lireJour(d.aujourdhui)
@@ -118,6 +121,7 @@ export function tableauDeBord(d: EtatDonnees): TableauDeBord {
 
   return {
     mois,
+    aBudget: budget !== undefined,
     depense: totaux.depenses,
     prevu,
     rythme,

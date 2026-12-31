@@ -32,3 +32,11 @@ Tout s'enregistre d'abord sur l'appareil (IndexedDB avec Dexie), puis part sur l
 - **Données d'exemple** (`?demo`) et tests : le même code, sur une base en mémoire qui oublie tout à la fermeture de l'onglet.
 - **Note neuve** : elle reste un brouillon en mémoire tant qu'elle est vide ; on ne laisse pas de note vide derrière soi. Le texte s'enregistre une demi-seconde après la dernière touche, les choix (statut, étoile, échéance, catégorie, cases) tout de suite, et ce qui reste part quand on quitte la note ou l'appli.
 - **Corbeille** : une note supprimée y reste 30 jours ; le message « Annuler » la remet aussitôt, l'écran Réglages › Corbeille plus tard. Une catégorie supprimée envoie ses notes dans Notes rapides, après confirmation.
+
+## Précisions (sprint 4, 2027-01-01)
+
+- **Cinquième table, `dictionnaire`** (base en version 2, ajoutée sans toucher aux autres) : les libellés rangés à la main (`MotAppris`). Son identifiant est fait de la rubrique et de la clé du libellé (`depense:zizou`) : deux appareils qui apprennent le même mot écrivent la même ligne, sans doublon. Côté serveur, ce sera la table `label_dictionary` de l'ADR-0005 (sprint 5).
+- **Le dictionnaire qui range une ligne** est recalculé sur l'appareil à chaque saisie : appris des lignes déjà notées (le classement le plus fréquent, puis le plus récent), puis des corrections, qui passent toujours devant. Les entrées et les dépenses apprennent à part (« Paris » est un gain ou une mise) ; sans rubrique, la dernière correction l'emporte.
+- **Ordre des lignes** : chaque ligne porte sa place dans le mois (`ordre`), dans l'ordre de saisie. Sans elle, IndexedDB relirait les lignes dans l'ordre de leurs identifiants, c'est-à-dire au hasard.
+- **Corriger une ligne** qui change de classement range aussi les autres lignes du même libellé dans ce mois, si elles étaient rangées comme elle. Les autres mois ne bougent pas.
+- **Années archivées** : leurs lignes et leur budget sont en lecture seule, sur l'écran comme dans les actions.

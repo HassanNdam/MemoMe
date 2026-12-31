@@ -1,10 +1,9 @@
 import { expect, test } from '@playwright/test'
+import { moisDuNavigateur } from './fuseau.ts'
 import { contenu, noter, sansDefautAxe } from './outils.ts'
 
 // Les écrans remplis avec les données d'exemple (?demo), en clair puis en sombre.
-const maintenant = new Date()
-const annee = maintenant.getFullYear()
-const mois = String(maintenant.getMonth() + 1).padStart(2, '0')
+const { annee, mois } = moisDuNavigateur()
 
 const ECRANS = [
   '/',
@@ -52,6 +51,30 @@ for (const theme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Supprimer la note' }).click()
       await expect(page.getByRole('button', { name: 'Annuler' })).toBeVisible()
       await sansDefautAxe(page, 'message Annuler')
+    })
+
+    test('saisie d’un mois, correction d’une ligne et budget', async ({ page }) => {
+      // Par l'appli, sans calculer de date : le mois en cours est celui du navigateur.
+      await page.goto('/argent?demo')
+      await contenu(page).getByRole('link', { name: 'Ajouter une dépense' }).click()
+      const champ = page.getByRole('textbox', { name: 'Nouvelle ligne de budget' })
+      await champ.fill('Zizou:25k\nT:10\nCursor:\npas compris')
+      await champ.press('Enter')
+      await expect(page.getByText(/Une ligne non comprise est restée/)).toBeVisible()
+      await sansDefautAxe(page, 'saisie avec ligne non comprise')
+
+      await page.getByRole('button', { name: /^Zizou/ }).click()
+      const fenetre = page.getByRole('dialog', { name: 'Corriger la ligne' })
+      await fenetre.getByLabel('Montant').fill('rien')
+      await fenetre.getByRole('button', { name: 'Enregistrer' }).click()
+      await expect(fenetre.getByText(/Écris un montant/)).toBeVisible()
+      await sansDefautAxe(page, 'fenêtre Corriger la ligne avec erreur')
+      await page.keyboard.press('Escape')
+
+      await page.getByRole('link', { name: /^Retour au budget/ }).click()
+      await page.getByRole('button', { name: 'Modifier le budget' }).click()
+      await expect(page.getByLabel('Vie courante')).toBeVisible()
+      await sansDefautAxe(page, 'montants prévus du budget')
     })
   })
 }

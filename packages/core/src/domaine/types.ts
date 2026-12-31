@@ -89,6 +89,19 @@ export interface Classement {
   groupe: number
 }
 
+/**
+ * Un libellé que l'utilisateur a rangé à la main : « Zizou » va dans Famille & entraide.
+ * La prochaine ligne qui porte ce libellé sera rangée pareil. Son identifiant est fait de la
+ * rubrique et de la clé du libellé : deux appareils qui apprennent le même mot écrivent la même
+ * ligne, sans doublon (ADR-0005).
+ */
+export interface MotAppris extends Element, Classement {
+  /** Les entrées et les dépenses apprennent à part : « Paris » est un gain ou une mise. */
+  rubrique: 'entree' | 'depense'
+  /** Le libellé sans accents ni ponctuation : « Resto (midi) » donne « resto ». */
+  cle: string
+}
+
 /** Une ligne d'un mois, telle que tapée dans les notes : « Courses:45 », « Taxi:25k ». */
 export interface LigneBudget extends Element, Classement {
   mois: CleMois
@@ -99,4 +112,6 @@ export interface LigneBudget extends Element, Classement {
   centimes: Centimes
   /** La part tapée en FCFA (0 si tout est en euros), pour la montrer telle quelle. */
   fcfa: number
+  /** Sa place dans le mois, dans l'ordre de saisie, comme dans la note. */
+  ordre: number
 }

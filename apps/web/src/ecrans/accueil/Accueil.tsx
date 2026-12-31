@@ -37,8 +37,10 @@ function Indicateurs({ t }: { t: TableauDeBord }) {
         {t.prevu > 0 && (
           <Jauge valeur={t.depense} total={t.prevu} ton={depasse ? 'erreur' : 'succes'} />
         )}
-        {t.prevu === 0 ? (
-          <NoteKpi>Aucun budget prévu ce mois-ci</NoteKpi>
+        {!t.aBudget ? (
+          <NoteKpi>Pas encore de budget {t.mois.slice(0, 4)}</NoteKpi>
+        ) : t.prevu === 0 ? (
+          <NoteKpi>Aucun montant prévu dans le budget</NoteKpi>
         ) : depasse ? (
           <NoteKpi ton="negatif" icone="alerte">
             {eur(t.depense - t.prevu)} de plus que prévu
@@ -108,6 +110,22 @@ const Legende = ({ classe, children }: { classe: string; children: ReactNode }) 
 )
 
 function OuPartLArgent({ t }: { t: TableauDeBord }) {
+  // Un mois qui commence : pas cinq jauges vides, une phrase.
+  if (t.depense === 0) {
+    return (
+      <Section
+        titre={`Où part l’argent en ${nomDuMois(t.mois)}`}
+        lien={{ vers: A.mois(t.mois), texte: 'Ajouter une dépense' }}
+      >
+        <Groupe>
+          <Vide>
+            Rien de noté en {nomDuMois(t.mois)} pour l’instant. Écris comme dans tes notes :
+            Courses:45 ou Taxi:25k.
+          </Vide>
+        </Groupe>
+      </Section>
+    )
+  }
   return (
     <Section
       titre={`Où part l’argent en ${nomDuMois(t.mois)}`}
@@ -218,6 +236,16 @@ function ADecider({ t }: { t: TableauDeBord }) {
           chevron
         />
       )),
+    !t.aBudget && (
+      <Rang
+        key="budget"
+        vers={A.budget(Number(annee))}
+        debut={<IconeEtat icone="euro" />}
+        titre={`Créer le budget ${annee}`}
+        detail="Pour suivre tes dépenses face au prévu"
+        chevron
+      />
+    ),
     t.pire && (
       <Rang
         key="pire"

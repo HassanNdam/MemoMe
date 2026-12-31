@@ -1,7 +1,13 @@
 import { nouvelIdentifiant, type Element } from '@memome/core'
 import type { Donnees, Ecriture } from './depot.ts'
 
-const LISTES = ['categories', 'notes', 'budgets', 'lignes'] as const satisfies (keyof Donnees)[]
+const LISTES = [
+  'categories',
+  'notes',
+  'budgets',
+  'lignes',
+  'dictionnaire',
+] as const satisfies (keyof Donnees)[]
 type Liste = (typeof LISTES)[number]
 /** Par liste et par identifiant : la dernière version notée et le numéro de son écriture. */
 type Contenu = Partial<Record<Liste, Record<string, { n: string; x: Element }>>>

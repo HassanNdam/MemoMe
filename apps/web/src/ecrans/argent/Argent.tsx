@@ -9,7 +9,6 @@ import {
 } from '@memome/core'
 import { Link, useNavigate } from 'react-router'
 import { A } from '../../appli/adresses.ts'
-import { useBientot } from '../../appli/bientot.ts'
 import {
   budgetDe,
   lignesDu,
@@ -31,7 +30,6 @@ export function Argent() {
   const d = useDonnees()
   const actions = useActions()
   const naviguer = useNavigate()
-  const bientot = useBientot()
   const annee = lireJour(d.aujourdhui)?.annee ?? 0
   const mois = moisDe(d.aujourdhui)
   const tous = d.budgets.filter((b) => !b.supprimeLe).toSorted((a, b) => b.annee - a.annee)
@@ -121,7 +119,10 @@ export function Argent() {
                 variante="secondaire"
                 taille="petit"
                 icone="plus"
-                onClick={() => bientot('Créer un budget', 4)}
+                onClick={() => {
+                  actions.creerBudget(annee)
+                  naviguer(A.budget(annee), { state: { modifier: true } })
+                }}
               >
                 Créer le budget {annee}
               </Bouton>

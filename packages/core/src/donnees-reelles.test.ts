@@ -14,6 +14,8 @@ import { cleMois } from './domaine/dates.ts'
 import type { Classement, Genre } from './domaine/types.ts'
 import { lireLigne, lireMontant } from './montants/lecture.ts'
 import { lireNoteDeDepenses, type Rubrique } from './montants/note-de-depenses.ts'
+import { dictionnaireDe } from './classement/dictionnaire.ts'
+import { lireSaisieDuMois } from './saisie/saisie-du-mois.ts'
 
 interface LigneDuJeu {
   annee: number
@@ -143,5 +145,35 @@ describe.skipIf(!jeu)('tes vraies données (jeu local, hors Git)', () => {
       expect(lue.centimes).toBe(attendue.centimes)
       expect(lue.rubrique).toBe(lireBloc(attendue.bloc).rubrique)
     })
+  })
+
+  it.skipIf(!note)('range la note de l’année collée dans l’écran du mois (s4-5)', () => {
+    if (!note) return
+    // Comme sur l'appareil : le dictionnaire vient des années d'avant, déjà notées.
+    const avant = lignes
+      .filter((l) => l.annee < note.annee)
+      .map((l) => ({
+        ...l,
+        mois: cleMois(l.annee, l.mois),
+        modifieLe: '2026-01-01T00:00:00.000Z',
+        supprimeLe: null,
+      }))
+    const saisie = lireSaisieDuMois(note.texte, {
+      mois: cleMois(note.annee, 1),
+      dictionnaire: dictionnaireDe(avant, []),
+    })
+    const attendues = lignes.filter((l) => l.annee === note.annee)
+    expect(saisie.nonComprises).toEqual([])
+    expect(saisie.lignes).toHaveLength(attendues.length)
+    // Chaque ligne tombe dans son mois, avec son montant
+    for (let m = 1; m <= 12; m++) {
+      const cle = cleMois(note.annee, m)
+      const lues = saisie.lignes.filter((l) => l.mois === cle).length
+      expect(lues, cle).toBe(attendues.filter((l) => l.mois === m).length)
+    }
+    const bien = saisie.lignes.filter((l, i) => meme(l.classement, attendues[i])).length
+    // Mesuré le 31/12/2026 : 86,0 % (83,3 % avec les mots clés seuls). Le reste se corrige à la
+    // main, et chaque correction est apprise.
+    expect(bien / attendues.length).toBeGreaterThanOrEqual(0.85)
   })
 })
