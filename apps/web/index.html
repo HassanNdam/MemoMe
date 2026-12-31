@@ -10,6 +10,14 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <title>MemoMe</title>
+    <script>
+      // Thème choisi dans les réglages, posé avant le premier rendu : pas d'éclair blanc en mode sombre.
+      // Même règle que src/appli/theme.ts.
+      try {
+        var t = localStorage.getItem('memome-theme')
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

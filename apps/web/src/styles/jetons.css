@@ -1,4 +1,4 @@
-/* Jetons de MemoMe, repris du :root de maquettes/memome-prototype.html.
+/* Jetons de MemoMe, repris du :root de maquettes/memome-prototype.html (version du tableau de bord).
    Thème automatique (comme l'appareil) par défaut ; data-theme="light" ou "dark" sur <html> le force. */
 :root {
   --accent: #f2c230;
@@ -17,6 +17,19 @@
   --succes-pale: #e3f2e8;
   --erreur: #b8382a;
   --erreur-pale: #fbe9e6;
+  --sur-erreur: #ffffff;
+  --info: #2f5e96;
+  --info-pale: #e5edf8;
+  /* Les 5 groupes de dépenses : palette catégorielle validée (skill dataviz), ordre fixe. */
+  --g0: #257de0;
+  --g1: #f47230;
+  --g2: #00b894;
+  --g3: #f2a600;
+  --g4: #ee7fac;
+  /* Vert « argent » : le bouton Dépense, à côté du jaune de l'action principale. */
+  --argent: #0e7a5c;
+  --argent-fonce: #0a634a;
+  --sur-argent: #ffffff;
   --texte:
     -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif;
   --titre:
@@ -45,6 +58,17 @@
     --succes-pale: #17301f;
     --erreur: #f08a7c;
     --erreur-pale: #3a1d18;
+    --sur-erreur: #1b1a17;
+    --info: #8db4e8;
+    --info-pale: #1b2939;
+    --g0: #338ced;
+    --g1: #e76624;
+    --g2: #00a888;
+    --g3: #d28e05;
+    --g4: #e24d8b;
+    --argent: #22b98a;
+    --argent-fonce: #3ccb9d;
+    --sur-argent: #06140f;
     color-scheme: dark;
   }
 }
@@ -66,5 +90,16 @@
   --succes-pale: #17301f;
   --erreur: #f08a7c;
   --erreur-pale: #3a1d18;
+  --sur-erreur: #1b1a17;
+  --info: #8db4e8;
+  --info-pale: #1b2939;
+  --g0: #338ced;
+  --g1: #e76624;
+  --g2: #00a888;
+  --g3: #d28e05;
+  --g4: #e24d8b;
+  --argent: #22b98a;
+  --argent-fonce: #3ccb9d;
+  --sur-argent: #06140f;
   color-scheme: dark;
 }
