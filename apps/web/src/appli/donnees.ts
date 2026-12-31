@@ -26,6 +26,7 @@ export const donneesVides = (): Donnees => ({
   notes: [],
   budgets: [],
   lignes: [],
+  dictionnaire: [],
 })
 
 const CLE_DEMO = 'memome-demo'
@@ -96,8 +97,15 @@ export const parModification = (notes: readonly Note[]) =>
 export const budgetDe = (d: Donnees, annee: number) =>
   d.budgets.find((b) => b.annee === annee && vivant(b))
 
+/** Les lignes d'un mois, dans l'ordre où elles ont été notées. */
 export const lignesDu = (d: Donnees, mois: CleMois) =>
-  d.lignes.filter((l) => l.mois === mois && vivant(l))
+  d.lignes
+    .filter((l) => l.mois === mois && vivant(l))
+    .toSorted((a, b) => a.ordre - b.ordre || a.id.localeCompare(b.id))
+
+/** Une année dont le budget est archivé : ses lignes sont en lecture seule. */
+export const anneeArchivee = (d: Donnees, annee: number) =>
+  d.budgets.some((b) => b.annee === annee && b.archive && vivant(b))
 
 /** La première ligne de texte, ou les deux premières cases : ce qu'on lit sous un titre. */
 export function extrait(note: Note): string {

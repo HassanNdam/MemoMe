@@ -112,4 +112,6 @@ export interface LigneBudget extends Element, Classement {
   centimes: Centimes
   /** La part tapée en FCFA (0 si tout est en euros), pour la montrer telle quelle. */
   fcfa: number
+  /** Sa place dans le mois, dans l'ordre de saisie, comme dans la note. */
+  ordre: number
 }

@@ -1,11 +1,13 @@
-import type { Budget, Categorie, LigneBudget, Note } from '@memome/core'
+import type { Budget, Categorie, LigneBudget, MotAppris, Note } from '@memome/core'
 
-/** Tout ce que l'appli enregistre : les quatre listes de l'ADR-0005. */
+/** Tout ce que l'appli enregistre : les listes de l'ADR-0005, une ligne par élément. */
 export interface Donnees {
   categories: Categorie[]
   notes: Note[]
   budgets: Budget[]
   lignes: LigneBudget[]
+  /** Les libellés rangés à la main : le dictionnaire les apprend (table label_dictionary). */
+  dictionnaire: MotAppris[]
 }
 
 /** Ce qu'on enregistre en une fois : tout passe, ou rien. */
@@ -40,6 +42,7 @@ export function appliquer(d: Donnees, e: Ecriture): Donnees {
     notes: fusion(d.notes, e.notes),
     budgets: fusion(d.budgets, e.budgets),
     lignes: fusion(d.lignes, e.lignes),
+    dictionnaire: fusion(d.dictionnaire, e.dictionnaire),
   }
 }
 

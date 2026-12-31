@@ -1,6 +1,7 @@
 // Une IndexedDB en mémoire, posée avant Dexie.
 import 'fake-indexeddb/auto'
-import { creerNote, type Moment } from '@memome/core'
+import { creerLigne, creerNote, retenir, type Moment } from '@memome/core'
+import { Dexie } from 'dexie'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Donnees } from './depot.ts'
 import { BaseMemoMe, depotDexie, preparer } from './depot-dexie.ts'
@@ -86,6 +87,42 @@ describe('base IndexedDB', () => {
     const relue = depotDexie(nouvelleBase('memome-relue'))
     const d = await attendre(relue, (x) => x.notes.length > 0)
     expect(d.notes[0].titre).toBe('Gardée')
+  })
+
+  it('passe une base du sprint 3 en version 2 sans rien perdre, avec le dictionnaire', async () => {
+    const nom = `memome-v1-${++n}`
+    // La base telle que le sprint 3 l'a laissée : version 1, sans table dictionnaire.
+    const v1 = new Dexie(nom)
+    v1.version(1).stores({
+      categories: 'id, modifieLe',
+      notes: 'id, categorieId, modifieLe',
+      budgets: 'id, annee, modifieLe',
+      lignes: 'id, mois, modifieLe',
+    })
+    await v1.table('notes').put(creerNote({ id: 'gardee', titre: 'Écrite au sprint 3' }, QUAND))
+    v1.close()
+
+    const depot = depotDexie(nouvelleBase(nom), creerJournal('test-v2', stockageMemoire()))
+    const d = await attendre(depot, (x) => x.notes.length === 1)
+    expect(d.notes[0].titre).toBe('Écrite au sprint 3')
+    expect(d.dictionnaire).toEqual([])
+
+    const mot = retenir('Zizou', { genre: 'depense', groupe: 3 }, QUAND)
+    const ligne = creerLigne(
+      {
+        id: 'l1',
+        mois: '2027-02',
+        libelle: 'Zizou',
+        valeur: '25k',
+        classement: { genre: 'depense', groupe: 3 },
+      },
+      QUAND,
+    )
+    const apres = attendre(depot, (x) => x.dictionnaire.length === 1 && x.lignes.length === 1)
+    await depot.ecrire({ lignes: [ligne], dictionnaire: mot ? [mot] : [] })
+    const relue = await apres
+    expect(relue.dictionnaire[0]).toEqual(mot)
+    expect(relue.lignes[0]).toEqual(ligne)
   })
 
   it('note chaque écriture avant IndexedDB et l’oublie une fois enregistrée', async () => {

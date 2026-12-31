@@ -1,23 +1,38 @@
 import {
   CATEGORIE_ARCHIVES,
   CategorieRefusee,
+  changerCible,
+  changerEpargne,
   changerStatut,
+  cleDeLibelle,
+  creerBudget as fabriquerBudget,
   creerCategorie,
+  creerLigne,
   creerNote,
   dansLOrdre,
+  dictionnaireDe,
   estCategorieFixe,
   estVide,
+  lireSaisieDuMois,
   lireSaisieRapide,
   mettreALaCorbeille,
   modifierCategorie,
+  modifierLigne,
   momentDe,
   nomDejaPris,
   placerCategorie,
   restaurer,
+  retenir,
   supprimerCategorie,
+  type Budget,
   type Categorie,
+  type Centimes,
+  type ChangementsLigne,
+  type CleMois,
+  type LigneBudget,
   type Moment,
   type Note,
+  type Rubrique,
   type Statut,
   type Vue,
 } from '@memome/core'
@@ -34,6 +49,29 @@ export interface FicheCategorie {
   /** Sa place dans le menu, 0 = en premier. */
   rang: number
 }
+
+/** Ce que la saisie d'un mois a donné : les lignes ajoutées, et ce qui reste à corriger. */
+export interface ResultatSaisie {
+  ajoutees: LigneBudget[]
+  /** Les lignes non comprises, telles que tapées : elles restent dans le champ. */
+  nonComprises: string[]
+  /** Les libellés sans montant (« Cursor: »), laissés de côté. */
+  sansMontant: string[]
+  /** Les lignes de total (T:), recalculées au lieu d'être reprises. */
+  totauxIgnores: number
+}
+
+/** Ce qu'une correction a changé. */
+export interface ResultatCorrection {
+  ligne: LigneBudget
+  /** Le classement a changé : le dictionnaire a retenu le libellé. */
+  reclassee: boolean
+  /** Les autres lignes du même libellé dans le mois, rangées avec elle. */
+  suivantes: number
+}
+
+/** Ce qu'on change dans le budget d'une année : un des 5 groupes, ou l'épargne. */
+export type Poste = number | 'epargne'
 
 /**
  * Les données de l'appli et tout ce qui les change. Chaque action applique les règles du cœur,
@@ -291,6 +329,155 @@ export class Magasin {
     void this.ecrire({ categories: [categorie], notes: notesDeplacees })
     return notesDeplacees.filter((n) => !n.supprimeLe).length
   }
+
+  /* ---------- Lignes de budget ---------- */
+
+  /**
+   * Ce qu'on tape ou colle dans l'écran d'un mois : une ligne (« Courses:45 ») ou un mois entier.
+   * Chaque ligne est rangée par le dictionnaire de l'appareil et ajoutée à la fin de son mois.
+   */
+  ajouterLignes = (
+    texte: string,
+    mois: CleMois,
+    rubrique: Rubrique | null = null,
+  ): ResultatSaisie => {
+    const d = this.exiger()
+    const quand = this.horloge()
+    const dictionnaire = dictionnaireDe(d.lignes, d.dictionnaire)
+    const saisie = lireSaisieDuMois(texte, { mois, rubrique, dictionnaire })
+    const place = placesLibres(d)
+    const ajoutees = saisie.lignes
+      .filter((l) => !anneeArchivee(d, l.mois))
+      .map((l) => creerLigne({ ...l, ordre: place(l.mois) }, quand))
+    if (ajoutees.length) void this.ecrire({ lignes: ajoutees })
+    return {
+      ajoutees,
+      nonComprises: saisie.nonComprises,
+      sansMontant: saisie.sansMontant,
+      totauxIgnores: saisie.totauxIgnores,
+    }
+  }
+
+  /** Une ligne qu'on a le droit de changer : ni à la corbeille, ni d'une année archivée. */
+  private ligneModifiable(id: string): LigneBudget | undefined {
+    const d = this.donnees
+    const l = d?.lignes.find((x) => x.id === id)
+    return d && l && !l.supprimeLe && !anneeArchivee(d, l.mois) ? l : undefined
+  }
+
+  /**
+   * Corrige une ligne. Quand son classement change, le dictionnaire retient le libellé, et les
+   * autres lignes du même libellé dans ce mois, rangées comme elle l'était, la suivent.
+   * Lève LigneRefusee pour un libellé vide ou un montant illisible ; null si la ligne a disparu.
+   */
+  corrigerLigne = (id: string, changements: ChangementsLigne): ResultatCorrection | null => {
+    const d = this.exiger()
+    const l = this.ligneModifiable(id)
+    if (!l) return null
+    const quand = this.horloge()
+    const corrigee = modifierLigne(l, changements, quand)
+    if (corrigee === l) return { ligne: l, reclassee: false, suivantes: 0 }
+    const reclassee = corrigee.genre !== l.genre || corrigee.groupe !== l.groupe
+    if (!reclassee) {
+      void this.ecrire({ lignes: [corrigee] })
+      return { ligne: corrigee, reclassee, suivantes: 0 }
+    }
+    const mot = retenir(corrigee.libelle, corrigee, quand)
+    const cle = cleDeLibelle(l.libelle)
+    const suivantes =
+      cle && cle === cleDeLibelle(corrigee.libelle)
+        ? d.lignes
+            .filter(
+              (x) =>
+                x.id !== l.id &&
+                !x.supprimeLe &&
+                x.mois === l.mois &&
+                x.genre === l.genre &&
+                x.groupe === l.groupe &&
+                cleDeLibelle(x.libelle) === cle,
+            )
+            .map((x) => modifierLigne(x, { classement: corrigee }, quand))
+        : []
+    void this.ecrire({ lignes: [corrigee, ...suivantes], dictionnaire: mot ? [mot] : [] })
+    return { ligne: corrigee, reclassee, suivantes: suivantes.length }
+  }
+
+  /** Met des lignes à la corbeille ; renvoie celles qui y sont allées. */
+  jeterLignes = (ids: readonly string[]): string[] => {
+    const quand = this.horloge()
+    const jetees = ids.flatMap((id) => {
+      const l = this.ligneModifiable(id)
+      return l ? [mettreALaCorbeille(l, quand)] : []
+    })
+    if (jetees.length) void this.ecrire({ lignes: jetees })
+    return jetees.map((l) => l.id)
+  }
+
+  /** Le bouton « Annuler » après une suppression ou un ajout. */
+  restaurerLignes = (ids: readonly string[]): void => {
+    const quand = this.horloge()
+    const d = this.exiger()
+    const rendues = d.lignes
+      .filter((l) => ids.includes(l.id) && l.supprimeLe && !anneeArchivee(d, l.mois))
+      .map((l) => restaurer(l, quand))
+    if (rendues.length) void this.ecrire({ lignes: rendues })
+  }
+
+  /* ---------- Budgets ---------- */
+
+  /** Le budget vivant d'une année, archivé ou non. */
+  private budget(annee: number): Budget | undefined {
+    return this.donnees?.budgets.find((b) => b.annee === annee && !b.supprimeLe)
+  }
+
+  /**
+   * Crée le budget d'une année, avec les montants prévus de l'année d'avant s'il y en a un.
+   * Renvoie celui qui existe déjà, le cas échéant.
+   */
+  creerBudget = (annee: number): Budget => {
+    const existant = this.budget(annee)
+    if (existant) return existant
+    const avant = this.budget(annee - 1)
+    const b = fabriquerBudget(
+      { annee, cibles: avant?.cibles, epargne: avant?.epargne },
+      this.horloge(),
+    )
+    void this.ecrire({ budgets: [b] })
+    return b
+  }
+
+  /** Change ce qui est prévu chaque mois pour un groupe de dépenses ou pour l'épargne. */
+  changerPrevu = (annee: number, poste: Poste, montant: Centimes): void => {
+    const b = this.budget(annee)
+    if (!b || b.archive) return
+    const avant = poste === 'epargne' ? b.epargne : b.cibles[poste]
+    if (avant === montant) return
+    const quand = this.horloge()
+    const change =
+      poste === 'epargne'
+        ? changerEpargne(b, montant, quand)
+        : changerCible(b, poste, montant, quand)
+    void this.ecrire({ budgets: [change] })
+  }
+}
+
+/* ---------- Règles partagées par les actions sur l’argent ---------- */
+
+/** Une année dont le budget est archivé : ses lignes sont en lecture seule. */
+function anneeArchivee(d: Donnees, mois: CleMois): boolean {
+  const annee = Number(mois.slice(0, 4))
+  return d.budgets.some((b) => b.annee === annee && b.archive && !b.supprimeLe)
+}
+
+/** Les places libres à la fin de chaque mois, dans l'ordre de saisie. */
+function placesLibres(d: Donnees): (mois: CleMois) => number {
+  const suivante = new Map<CleMois, number>()
+  for (const l of d.lignes) suivante.set(l.mois, Math.max(suivante.get(l.mois) ?? 0, l.ordre + 1))
+  return (mois) => {
+    const n = suivante.get(mois) ?? 0
+    suivante.set(mois, n + 1)
+    return n
+  }
 }
 
 /** Ce que les écrans peuvent faire, par useActions(). */
@@ -307,4 +494,10 @@ export type Actions = Pick<
   | 'enregistrerCategorie'
   | 'changerVue'
   | 'supprimerCategorie'
+  | 'ajouterLignes'
+  | 'corrigerLigne'
+  | 'jeterLignes'
+  | 'restaurerLignes'
+  | 'creerBudget'
+  | 'changerPrevu'
 >

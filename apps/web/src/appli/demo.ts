@@ -326,6 +326,7 @@ function ligne(
     fcfa,
     genre,
     groupe,
+    ordre: i,
     modifieLe: maintenant.toISOString(),
     supprimeLe: null,
   }
@@ -374,5 +375,5 @@ export function donneesDemo(aujourdhui: Jour, maintenant = new Date()): Donnees 
     modeles.forEach((m, i) => lignes.push(ligne(mois, m, i, facteur, maintenant)))
   }
 
-  return { categories, notes, budgets, lignes }
+  return { categories, notes, budgets, lignes, dictionnaire: [] }
 }

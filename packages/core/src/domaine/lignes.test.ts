@@ -20,6 +20,7 @@ describe('créer une ligne', () => {
       fcfa: 25_000,
       genre: 'depense',
       groupe: 1,
+      ordre: 0,
       modifieLe: QUAND.instant,
       supprimeLe: null,
     })
@@ -28,10 +29,18 @@ describe('créer une ligne', () => {
 
   it('garde l’identifiant donné', () => {
     const l = creerLigne(
-      { id: 'l1', mois: '2027-01', libelle: 'Courses', valeur: '45', classement: vieCourante },
+      {
+        id: 'l1',
+        mois: '2027-01',
+        libelle: 'Courses',
+        valeur: '45',
+        classement: vieCourante,
+        ordre: 7,
+      },
       QUAND,
     )
     expect(l.id).toBe('l1')
+    expect(l.ordre).toBe(7)
     expect(l.centimes).toBe(4500)
   })
 

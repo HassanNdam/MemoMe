@@ -21,6 +21,8 @@ export interface NouvelleLigne {
   /** La valeur telle que tapée : « 45 », « 25k », « 59€+50€ ». */
   valeur: string
   classement: Classement
+  /** Sa place dans le mois ; 0 par défaut. */
+  ordre?: number
 }
 
 /** Ce qu'on peut corriger dans une ligne. */
@@ -58,6 +60,7 @@ export function creerLigne(champs: NouvelleLigne, quand: Moment): LigneBudget {
     libelle: libelleValide(champs.libelle),
     ...lireValeur(champs.valeur),
     ...classementValide(champs.classement),
+    ordre: champs.ordre ?? 0,
     modifieLe: quand.instant,
     supprimeLe: null,
   }

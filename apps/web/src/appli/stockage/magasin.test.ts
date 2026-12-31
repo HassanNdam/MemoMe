@@ -1,8 +1,12 @@
 import {
   CategorieRefusee,
+  LigneRefusee,
   categoriesFixes,
+  creerBudget,
   creerCategorie,
+  creerLigne,
   creerNote,
+  type LigneBudget,
   type Moment,
 } from '@memome/core'
 import { describe, expect, it } from 'vitest'
@@ -27,6 +31,7 @@ function donnees(): Donnees {
     ],
     budgets: [],
     lignes: [],
+    dictionnaire: [],
   }
 }
 
@@ -268,5 +273,153 @@ describe('dépôt', () => {
     const m = new Magasin({ ...depotTest().depot, immediates: () => null }, horloge)
     expect(m.lire()).toBeNull()
     expect(() => m.noter('Trop tôt')).toThrow(/pas encore lues/)
+  })
+})
+
+describe('lignes de budget', () => {
+  /** Des données avec un budget archivé (2025) et les lignes données. */
+  const avecLignes = (lignes: LigneBudget[] = []) => ({
+    ...donnees(),
+    budgets: [{ ...creerBudget({ annee: 2025 }, QUAND), archive: true }],
+    lignes,
+  })
+  const ligne = (id: string, libelle: string, groupe: number, mois = '2027-01', ordre = 0) =>
+    creerLigne(
+      { id, mois, libelle, valeur: '10', classement: { genre: 'depense', groupe }, ordre },
+      QUAND,
+    )
+  const lignes = (m: Magasin, mois = '2027-01') =>
+    (m.lire()?.lignes ?? []).filter((l) => l.mois === mois && !l.supprimeLe)
+
+  it('ajoute une ligne tapée, rangée et placée à la fin du mois', () => {
+    const { t, m } = nouveau(depotTest(avecLignes([ligne('a', 'Loyer', 0, '2027-01', 4)])))
+    const r = m.ajouterLignes('Courses:45', '2027-01')
+    expect(r.ajoutees).toHaveLength(1)
+    expect(r.ajoutees[0]).toMatchObject({
+      libelle: 'Courses',
+      centimes: 4500,
+      genre: 'depense',
+      groupe: 1,
+      ordre: 5,
+    })
+    expect(t.ecritures[0].lignes).toEqual(r.ajoutees)
+    expect(lignes(m)).toHaveLength(2)
+  })
+
+  it('colle un mois entier et rend ce qui n’est pas compris', () => {
+    const { m } = nouveau(depotTest(avecLignes()))
+    const r = m.ajouterLignes(
+      'Entrée :\nSalaire:1800\nT:1800\nDépenses :\nTaxi:5k\nCursor:\nà voir',
+      '2027-01',
+      'depense',
+    )
+    expect(r.ajoutees.map((l) => [l.libelle, l.genre, l.ordre])).toEqual([
+      ['Salaire', 'entree', 0],
+      ['Taxi', 'depense', 1],
+    ])
+    expect(r).toMatchObject({
+      nonComprises: ['à voir'],
+      sansMontant: ['Cursor:'],
+      totauxIgnores: 1,
+    })
+  })
+
+  it('n’écrit rien sans ligne lisible, ni dans une année archivée', () => {
+    const { t, m } = nouveau(depotTest(avecLignes()))
+    expect(m.ajouterLignes('rien à lire', '2027-01').ajoutees).toEqual([])
+    expect(m.ajouterLignes('Courses:45', '2025-03').ajoutees).toEqual([])
+    expect(t.ecritures).toHaveLength(0)
+  })
+
+  it('range avec le dictionnaire appris des lignes déjà notées', () => {
+    const anciennes = [ligne('a', 'Zizou', 3, '2026-11'), ligne('b', 'Zizou', 3, '2026-12')]
+    const { m } = nouveau(depotTest(avecLignes(anciennes)))
+    expect(m.ajouterLignes('Zizou:25k', '2027-01').ajoutees[0].groupe).toBe(3)
+  })
+
+  it('corrige une ligne : le dictionnaire retient, les mêmes libellés du mois suivent', () => {
+    const avant = [
+      ligne('a', 'Zizou', 1),
+      ligne('b', 'zizou', 1),
+      ligne('c', 'Zizou', 2), // rangée autrement : elle ne bouge pas
+      ligne('d', 'Zizou', 1, '2026-12'), // un autre mois : il ne bouge pas
+    ]
+    const { t, m } = nouveau(depotTest(avecLignes(avant)))
+    const r = m.corrigerLigne('a', { classement: { genre: 'depense', groupe: 3 } })
+    expect(r).toMatchObject({ reclassee: true, suivantes: 1 })
+    expect(t.ecritures[0].lignes?.map((l) => [l.id, l.groupe])).toEqual([
+      ['a', 3],
+      ['b', 3],
+    ])
+    expect(t.ecritures[0].dictionnaire?.[0]).toMatchObject({ id: 'depense:zizou', groupe: 3 })
+    // La prochaine « Zizou » va dans Famille & entraide
+    expect(m.ajouterLignes('Zizou:10', '2027-02').ajoutees[0].groupe).toBe(3)
+  })
+
+  it('corrige le montant sans rien apprendre', () => {
+    const { t, m } = nouveau(depotTest(avecLignes([ligne('a', 'Courses', 1)])))
+    expect(m.corrigerLigne('a', { valeur: '25k' })).toMatchObject({
+      reclassee: false,
+      ligne: { centimes: 3811, fcfa: 25_000 },
+    })
+    expect(t.ecritures[0].dictionnaire).toBeUndefined()
+    expect(m.corrigerLigne('a', { valeur: '25k' })?.ligne.centimes).toBe(3811)
+    expect(t.ecritures).toHaveLength(1)
+  })
+
+  it('refuse un montant illisible, et ne touche pas aux archives', () => {
+    const archivee = ligne('z', 'Courses', 1, '2025-03')
+    const { m } = nouveau(depotTest(avecLignes([ligne('a', 'Courses', 1), archivee])))
+    expect(() => m.corrigerLigne('a', { valeur: 'beaucoup' })).toThrow(LigneRefusee)
+    expect(m.corrigerLigne('z', { valeur: '20' })).toBeNull()
+    expect(m.corrigerLigne('inconnue', { valeur: '20' })).toBeNull()
+    expect(m.jeterLignes(['z'])).toEqual([])
+  })
+
+  it('jette des lignes, puis les rend avec « Annuler »', () => {
+    const { m } = nouveau(depotTest(avecLignes([ligne('a', 'Courses', 1), ligne('b', 'Pain', 1)])))
+    expect(m.jeterLignes(['a', 'b', 'inconnue'])).toEqual(['a', 'b'])
+    expect(lignes(m)).toHaveLength(0)
+    m.restaurerLignes(['a'])
+    expect(lignes(m).map((l) => l.id)).toEqual(['a'])
+  })
+})
+
+describe('budgets', () => {
+  it('crée le budget d’une année avec le prévu de l’année d’avant', () => {
+    const avant = creerBudget(
+      { annee: 2026, cibles: [74_300, 25_000, 18_000, 50_500, 15_000], epargne: 80_000 },
+      QUAND,
+    )
+    const { t, m } = nouveau(depotTest({ ...donnees(), budgets: [avant] }))
+    const b = m.creerBudget(2027)
+    expect(b).toMatchObject({
+      annee: 2027,
+      titre: 'Budget 2027',
+      cibles: avant.cibles,
+      epargne: 80_000,
+    })
+    expect(t.ecritures[0].budgets).toEqual([b])
+    expect(m.creerBudget(2027)).toBe(b)
+    expect(t.ecritures).toHaveLength(1)
+  })
+
+  it('part de zéro sans budget l’année d’avant', () => {
+    const { m } = nouveau()
+    expect(m.creerBudget(2027)).toMatchObject({ cibles: [0, 0, 0, 0, 0], epargne: 0 })
+  })
+
+  it('change le prévu d’un groupe et de l’épargne, pas celui d’un budget archivé', () => {
+    const archive = { ...creerBudget({ annee: 2025 }, QUAND), archive: true }
+    const { t, m } = nouveau(depotTest({ ...donnees(), budgets: [archive] }))
+    m.creerBudget(2027)
+    m.changerPrevu(2027, 0, 74_300)
+    m.changerPrevu(2027, 'epargne', 80_000)
+    m.changerPrevu(2027, 'epargne', 80_000) // rien ne change : pas d'écriture
+    m.changerPrevu(2025, 0, 10_000)
+    m.changerPrevu(2030, 0, 10_000)
+    expect(t.ecritures).toHaveLength(3)
+    const b = m.lire()?.budgets.find((x) => x.annee === 2027)
+    expect(b).toMatchObject({ cibles: [74_300, 0, 0, 0, 0], epargne: 80_000 })
   })
 })
