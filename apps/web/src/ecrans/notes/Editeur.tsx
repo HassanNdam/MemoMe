@@ -1,29 +1,98 @@
-import { formaterJour, STATUTS, type Note, type Statut } from '@memome/core'
-import { useId, useState } from 'react'
-import { useBientot } from '../../appli/bientot.ts'
-import { categorieDe, categoriesVisibles, useDonnees } from '../../appli/donnees.ts'
+import {
+  CATEGORIE_ARCHIVES,
+  changerStatut,
+  estVide,
+  formaterJour,
+  modifierNote,
+  momentDe,
+  STATUTS,
+  type ChangementsNote,
+  type Note,
+  type Statut,
+} from '@memome/core'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { categorieDe, categoriesVisibles, useActions, useDonnees } from '../../appli/donnees.ts'
 import { BoutonRond } from '../../ui/Bouton.tsx'
 import { Champ, ChampListe, Segment, ZoneTexte } from '../../ui/Champs.tsx'
 import { Icone } from '../../ui/Icone.tsx'
 import { EtiquetteNote } from '../../ui/Reperes.tsx'
 import { cx } from '../../ui/cx.ts'
+import { useJeterNote } from './jeter.ts'
 
 /* Les champs sans bord (titre, texte, cases) montrent leur focus par un trait dessous. */
 const SANS_BORD =
   'w-full overflow-hidden border-0 bg-transparent p-0 text-encre focus:shadow-[0_2px_0_var(--ligne-forte)]'
 
+/** Le temps sans frappe au bout duquel le texte s'enregistre. */
+const DELAI_FRAPPE = 500
+
+/**
+ * Garde la note à l'écran et l'enregistre : le texte une demi-seconde après la dernière touche,
+ * les choix (statut, étoile, échéance, catégorie, cases) tout de suite. Ce qui reste à
+ * enregistrer part aussi quand on quitte la note, l'onglet ou l'appli.
+ */
+function useNoteEnregistree(initiale: Note) {
+  const actions = useActions()
+  const [note, setNote] = useState(initiale)
+  const [enCours, setEnCours] = useState(false)
+  const derniere = useRef(initiale)
+  const aEnregistrer = useRef(false)
+  const minuteur = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  const vider = useCallback(() => {
+    clearTimeout(minuteur.current)
+    if (!aEnregistrer.current) return
+    aEnregistrer.current = false
+    actions.enregistrerNote(derniere.current)
+    setEnCours(false)
+  }, [actions])
+
+  const changer = (suivante: Note, attendre = false) => {
+    derniere.current = suivante
+    aEnregistrer.current = true
+    setNote(suivante)
+    if (!attendre) return vider()
+    setEnCours(true)
+    clearTimeout(minuteur.current)
+    minuteur.current = setTimeout(vider, DELAI_FRAPPE)
+  }
+
+  const id = initiale.id
+  useEffect(() => {
+    actions.ouvrirNote(id)
+    const cachee = () => document.visibilityState === 'hidden' && vider()
+    document.addEventListener('visibilitychange', cachee)
+    addEventListener('pagehide', vider)
+    return () => {
+      document.removeEventListener('visibilitychange', cachee)
+      removeEventListener('pagehide', vider)
+      vider()
+      actions.quitterNote(id)
+    }
+  }, [actions, id, vider])
+
+  return {
+    note,
+    enCours,
+    /** Un changement tapé au clavier : il attend la fin de la frappe. */
+    taper: (c: ChangementsNote) => changer(modifierNote(derniere.current, c, momentDe()), true),
+    /** Un choix : il s'enregistre tout de suite. */
+    choisir: (c: ChangementsNote) => changer(modifierNote(derniere.current, c, momentDe())),
+    choisirStatut: (s: Statut) => changer(changerStatut(derniere.current, s, momentDe())),
+  }
+}
+
 /**
  * L'éditeur d'une note : titre, statut, étoile, échéance, catégorie, texte et cases à cocher.
- * Sprint 2 : les changements restent à l'écran ; ils s'enregistrent au sprint 3 (s3-5).
+ * Tout s'enregistre seul pendant la frappe : pas de bouton Enregistrer.
  */
 export function Editeur({ note: initiale, panneau = false }: { note: Note; panneau?: boolean }) {
   const d = useDonnees()
-  const bientot = useBientot()
-  const [note, setNote] = useState(initiale)
+  const jeter = useJeterNote()
+  const { note, enCours, taper, choisir, choisirStatut } = useNoteEnregistree(initiale)
   const [nouvelleCase, setNouvelleCase] = useState('')
   const id = useId()
   const cat = categorieDe(d, note)
-  const changer = (c: Partial<Note>) => setNote((n) => ({ ...n, ...c }))
 
   // Plein écran, le titre de la note est celui de la page ; à côté d'une liste, il vient sous celui de la catégorie.
   const Titre = panneau ? 'h2' : 'h1'
@@ -52,15 +121,20 @@ export function Editeur({ note: initiale, panneau = false }: { note: Note; panne
     )
   }
 
+  const changerCase = (i: number, c: Partial<Note['cases'][number]>) =>
+    note.cases.map((k, j) => (j === i ? { ...k, ...c } : k))
+
   return (
     <article className="grid gap-4" aria-label={note.titre || 'Nouvelle note'}>
       <Titre className="sr-only">{note.titre || 'Nouvelle note'}</Titre>
       <ZoneTexte
         rows={1}
         value={note.titre}
-        onChange={(e) => changer({ titre: e.target.value })}
+        onChange={(e) => taper({ titre: e.target.value })}
         placeholder="Titre"
         aria-label="Titre"
+        // Une note neuve s'ouvre prête à écrire.
+        autoFocus={estVide(initiale)}
         className={cx(
           SANS_BORD,
           'min-h-[1.2em] font-titre text-[1.75rem] leading-[1.2] font-bold tracking-[-0.015em]',
@@ -71,7 +145,7 @@ export function Editeur({ note: initiale, panneau = false }: { note: Note; panne
           etiquette="Statut"
           style="statut"
           valeur={note.statut}
-          onChange={(statut) => changer({ statut })}
+          onChange={choisirStatut}
           options={STATUTS.map((s) => ({ valeur: s.id, texte: s.nom }))}
         />
         <button
@@ -79,7 +153,7 @@ export function Editeur({ note: initiale, panneau = false }: { note: Note; panne
           aria-pressed={note.objectif}
           aria-label="Objectif de l’année"
           title="Objectif de l’année"
-          onClick={() => changer({ objectif: !note.objectif })}
+          onClick={() => choisir({ objectif: !note.objectif })}
           className={cx(
             'inline-grid size-11 place-items-center rounded-full hover:bg-surface-2',
             note.objectif ? 'text-accent-texte [&_path]:fill-accent' : 'text-encre',
@@ -87,15 +161,18 @@ export function Editeur({ note: initiale, panneau = false }: { note: Note; panne
         >
           <Icone nom="etoile" className="size-[22px]" />
         </button>
+        <span className="flex-1" />
+        {!estVide(note) && (
+          <span className="px-1 text-mini whitespace-nowrap" data-enregistrement>
+            {enCours ? 'Enregistrement…' : d.demo ? 'Exemple, non enregistré' : 'Enregistré'}
+          </span>
+        )}
         {panneau && (
-          <>
-            <span className="flex-1" />
-            <BoutonRond
-              icone="corbeille"
-              etiquette="Supprimer la note"
-              onClick={() => bientot('Supprimer une note', 3)}
-            />
-          </>
+          <BoutonRond
+            icone="corbeille"
+            etiquette="Supprimer la note"
+            onClick={() => jeter(note.id)}
+          />
         )}
       </div>
       <div className="grid grid-cols-2 gap-2.5">
@@ -104,16 +181,16 @@ export function Editeur({ note: initiale, panneau = false }: { note: Note; panne
           type="date"
           compact
           value={note.echeance ?? ''}
-          onChange={(e) => changer({ echeance: e.target.value || null })}
+          onChange={(e) => choisir({ echeance: e.target.value || null })}
         />
         <ChampListe
           libelle="Catégorie"
           compact
           value={note.categorieId}
-          onChange={(e) => changer({ categorieId: e.target.value })}
+          onChange={(e) => choisir({ categorieId: e.target.value })}
         >
           {categoriesVisibles(d)
-            .filter((c) => c.id !== 'archives')
+            .filter((c) => c.id !== CATEGORIE_ARCHIVES)
             .map((c) => (
               <option key={c.id} value={c.id}>
                 {c.nom}
@@ -123,7 +200,7 @@ export function Editeur({ note: initiale, panneau = false }: { note: Note; panne
       </div>
       <ZoneTexte
         value={note.texte}
-        onChange={(e) => changer({ texte: e.target.value })}
+        onChange={(e) => taper({ texte: e.target.value })}
         placeholder="Écris ici…"
         aria-label="Texte de la note"
         className={cx(SANS_BORD, 'min-h-[4.5em] text-note')}
@@ -135,22 +212,14 @@ export function Editeur({ note: initiale, panneau = false }: { note: Note; panne
               type="checkbox"
               checked={c.faite}
               aria-label={`Fait : ${c.texte}`}
-              onChange={() =>
-                changer({
-                  cases: note.cases.map((k, j) => (j === i ? { ...k, faite: !k.faite } : k)),
-                })
-              }
+              onChange={() => choisir({ cases: changerCase(i, { faite: !c.faite }) })}
               className="m-0 size-[22px] flex-none accent-encre"
             />
             <ZoneTexte
               rows={1}
               value={c.texte}
               aria-label={`Case ${i + 1}`}
-              onChange={(e) =>
-                changer({
-                  cases: note.cases.map((k, j) => (j === i ? { ...k, texte: e.target.value } : k)),
-                })
-              }
+              onChange={(e) => taper({ cases: changerCase(i, { texte: e.target.value }) })}
               className={cx(
                 SANS_BORD,
                 'min-h-[1.35em] min-w-0 flex-1 overflow-hidden py-2! text-rang leading-[1.35]',
@@ -161,7 +230,7 @@ export function Editeur({ note: initiale, panneau = false }: { note: Note; panne
               icone="croix"
               etiquette={`Retirer la case ${i + 1}`}
               className="size-9! text-gris! [&_svg]:size-[18px]!"
-              onClick={() => changer({ cases: note.cases.filter((_, j) => j !== i) })}
+              onClick={() => choisir({ cases: note.cases.filter((_, j) => j !== i) })}
             />
           </li>
         ))}
@@ -173,9 +242,9 @@ export function Editeur({ note: initiale, panneau = false }: { note: Note; panne
               value={nouvelleCase}
               onChange={(e) => setNouvelleCase(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key !== 'Enter' || !nouvelleCase.trim()) return
+                if (e.key !== 'Enter' || e.nativeEvent.isComposing || !nouvelleCase.trim()) return
                 e.preventDefault()
-                changer({ cases: [...note.cases, { texte: nouvelleCase.trim(), faite: false }] })
+                choisir({ cases: [...note.cases, { texte: nouvelleCase.trim(), faite: false }] })
                 setNouvelleCase('')
               }}
               placeholder="Ajouter une case à cocher"

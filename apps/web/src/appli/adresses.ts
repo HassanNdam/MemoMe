@@ -17,6 +17,7 @@ export const A = {
   mois: (cle: CleMois) => `/argent/${cle.slice(0, 4)}/${cle.slice(5, 7)}`,
   moisDe: (annee: number, mois: number) => A.mois(cleMois(annee, mois)),
   reglages: '/reglages',
+  corbeille: '/corbeille',
   importer: (type: 'notes' | 'archives' = 'notes') =>
     type === 'archives' ? '/importer?type=archives' : '/importer',
   connexion: '/connexion',

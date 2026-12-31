@@ -6,6 +6,7 @@ import { Mois } from '../ecrans/argent/Mois.tsx'
 import { Categorie } from '../ecrans/categories/Categorie.tsx'
 import { Chercher } from '../ecrans/chercher/Chercher.tsx'
 import { Connexion } from '../ecrans/connexion/Connexion.tsx'
+import { Corbeille } from '../ecrans/corbeille/Corbeille.tsx'
 import { Echeances } from '../ecrans/echeances/Echeances.tsx'
 import { ErreurRoute } from '../ecrans/erreurs/ErreurRoute.tsx'
 import { Introuvable } from '../ecrans/erreurs/Introuvable.tsx'
@@ -34,6 +35,7 @@ export const routes: RouteObject[] = [
           { path: 'argent/:annee', element: <Budget /> },
           { path: 'argent/:annee/:mois', element: <Mois /> },
           { path: 'reglages', element: <Reglages /> },
+          { path: 'corbeille', element: <Corbeille /> },
           // La charte en vrais composants : en développement seulement, absente de l'appli compilée.
           ...(import.meta.env.DEV
             ? [

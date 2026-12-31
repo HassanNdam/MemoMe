@@ -7,7 +7,7 @@ import {
   totauxDeLAnnee,
   totauxDuMois,
 } from '@memome/core'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { A } from '../../appli/adresses.ts'
 import { useBientot } from '../../appli/bientot.ts'
 import {
@@ -16,6 +16,7 @@ import {
   notesDe,
   parModification,
   trouverCategorie,
+  useActions,
   useDonnees,
 } from '../../appli/donnees.ts'
 import { NomDuMois } from '../../appli/mois.ts'
@@ -28,6 +29,8 @@ import { RangNote } from '../notes/RangNote.tsx'
 
 export function Argent() {
   const d = useDonnees()
+  const actions = useActions()
+  const naviguer = useNavigate()
   const bientot = useBientot()
   const annee = lireJour(d.aujourdhui)?.annee ?? 0
   const mois = moisDe(d.aujourdhui)
@@ -147,7 +150,10 @@ export function Argent() {
       )}
       <Section
         titre="Notes"
-        lien={{ onClick: () => bientot('Nouvelle note', 3), texte: 'Nouvelle note' }}
+        lien={{
+          onClick: () => naviguer(A.note(actions.nouvelleNote(CATEGORIE_ARGENT).id)),
+          texte: 'Nouvelle note',
+        }}
       >
         {notes.length ? (
           <Groupe liste>
