@@ -31,6 +31,15 @@ describe('tableau de bord', () => {
     expect(t.pire?.nom).toBe('Famille & entraide')
   })
 
+  it('sait si l’année a un budget', () => {
+    expect(t.aBudget).toBe(true)
+    expect(tableauDeBord({ ...demo, aujourdhui: '2027-01-01' })).toMatchObject({
+      aBudget: false,
+      prevu: 0,
+      depense: 0,
+    })
+  })
+
   it('ne calcule pas de rythme le dernier jour du mois', () => {
     expect(t.rythme).toBeNull()
     const milieu = tableauDeBord({ ...demo, aujourdhui: '2026-12-15' })
