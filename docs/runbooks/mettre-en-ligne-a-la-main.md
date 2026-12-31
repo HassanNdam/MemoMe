@@ -67,7 +67,7 @@ rsync -a ~/memome-versions/vX.Y.Z/apps/api/ ~/memome/apps/api/
 ```bash
 cd ~/memome/apps/api
 cp .env.production.example .env && chmod 600 .env
-nano .env        # APP_URL, DB_*, MAIL_* : remplir les valeurs entre <…>, mots de passe compris
+nano .env        # APP_URL, DB_*, MAIL_* : remplacer les valeurs entre <…>, remplir les mots de passe vides
 PHP=<php8.3-cli>
 $PHP artisan key:generate --force
 $PHP artisan migrate --force
