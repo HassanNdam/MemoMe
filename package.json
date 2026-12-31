@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "local": "bash scripts/appli-locale.sh",
-    "mise-en-ligne": "bash scripts/mise-en-ligne.sh"
+    "mise-en-ligne": "bash scripts/mise-en-ligne.sh",
+    "jeu-de-test": "node tools/jeu-de-test-depenses.mjs"
   },
   "devDependencies": {
     "prettier": "^3.6.2"
