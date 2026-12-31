@@ -34,6 +34,8 @@ export interface LectureDeNote {
   lignes: LigneDeNote[]
   /** Lignes gardées telles quelles : rien n'est perdu, on peut les corriger à la main. */
   nonComprises: LigneNonComprise[]
+  /** Libellés sans montant (« Cursor: », « Carburant:€ ») : des places laissées vides, pas des erreurs. */
+  sansMontant: LigneNonComprise[]
   /** Lignes de total (T:, sT:, Total…), recalculées au lieu d'être reprises. */
   totauxIgnores: LigneNonComprise[]
 }
@@ -70,30 +72,37 @@ interface Bloc {
   groupe: number | null
 }
 
-/** Un titre de bloc : un mot connu, suivi au plus d'une précision (« Help (aides) ») ou d'une année. */
-const SUITE = String.raw`(\s+[a-z ()]+)?(\s+\d{4})?$`
+/**
+ * Un titre de bloc : un mot connu, suivi au plus d'une précision (« Help (aides) »,
+ * « Dépenses/IDF », « Savings(-) ») ou d'une année.
+ */
+const SUITE = String.raw`([\s/]+[a-z ()/-]*|\s*\([^)]*\))?(\s+\d{4})?$`
 const BLOCS: [RegExp, Bloc][] = [
-  [/^(entrees?|enrees?|revenus?)$/, { rubrique: 'entree', groupe: null }],
-  [/^(savings?|epargnes?)$/, { rubrique: 'epargne', groupe: null }],
+  [new RegExp('^(entrees?|enrees?|revenus?)' + SUITE), { rubrique: 'entree', groupe: null }],
+  [new RegExp('^(savings?|epargnes?)' + SUITE), { rubrique: 'epargne', groupe: null }],
   [new RegExp('^factures?' + SUITE), { rubrique: 'depense', groupe: 0 }],
   [new RegExp('^(help|aides?)' + SUITE), { rubrique: 'depense', groupe: 3 }],
   [new RegExp('^(investments?|investissements?)' + SUITE), { rubrique: 'depense', groupe: 4 }],
   [new RegExp('^depenses?' + SUITE), { rubrique: 'depense', groupe: null }],
 ]
 
-/** Sans accents, en minuscules, sans deux-points ni parenthèses autour. */
+/**
+ * Un titre, sans accents, en minuscules, sans deux-points final ni le trait qui le souligne
+ * parfois (« Entrée : ---------- »), sans parenthèses vides.
+ */
 function entete(texte: string): string {
   return nettoyer(texte)
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/\s*:\s*$/, '')
-    .replace(/^\((.*)\)$/, '$1')
+    .replace(/\s*:\s*[-—–_=]*\s*$/, '')
+    .replace(/\(\s*\)/g, '')
     .trim()
 }
 
+/** « Janvier », « August 2026 », « (APRIL) », « (AVRIL) (partie perdue) » */
 function lireTitreDeMois(texte: string): number | null {
-  const m = /^([a-z]+)(?:\s+\d{4})?$/.exec(entete(texte))
+  const m = /^\(?([a-z]+)\)?(?:\s+\d{4})?(?:\s*\([^)]*\))?$/.exec(entete(texte))
   return m ? (MOIS[m[1]] ?? null) : null
 }
 
@@ -105,9 +114,20 @@ function lireBloc(texte: string): Bloc | null {
 
 const estSeparateur = (texte: string) => /^[-—–_=.*\s]*$/.test(nettoyer(texte))
 const estTotal = (texte: string) => /^(s?t|totaux?|total)\s*:/i.test(nettoyer(texte))
+const estSansMontant = (texte: string) =>
+  /^[^:]*\p{L}[^:]*:\s*[€f]?$/u.test(
+    nettoyer(texte)
+      .replace(/\(.*?\)/g, '')
+      .trim(),
+  )
 
 export function lireNoteDeDepenses(texte: string): LectureDeNote {
-  const lecture: LectureDeNote = { lignes: [], nonComprises: [], totauxIgnores: [] }
+  const lecture: LectureDeNote = {
+    lignes: [],
+    nonComprises: [],
+    sansMontant: [],
+    totauxIgnores: [],
+  }
   let bloc: Bloc | null = null
   let mois: number | null = null
   texte.split(/\r?\n/).forEach((brut, i) => {
@@ -140,7 +160,9 @@ export function lireNoteDeDepenses(texte: string): LectureDeNote {
       })
       return
     }
-    lecture.nonComprises.push({ numero, texte: nettoyer(brut) })
+    const nonLue = { numero, texte: nettoyer(brut) }
+    if (estSansMontant(brut)) lecture.sansMontant.push(nonLue)
+    else lecture.nonComprises.push(nonLue)
   })
   return lecture
 }

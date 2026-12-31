@@ -33,7 +33,9 @@ sT:1800€
 February:
 Dépenses Cameroun :
 Marché:5k
-Total : 7,62€`
+Total : 7,62€
+Carburant:€ (à remplir)
+..etc`
 
 describe('lireNoteDeDepenses', () => {
   const lecture = lireNoteDeDepenses(NOTE)
@@ -77,7 +79,38 @@ describe('lireNoteDeDepenses', () => {
   })
 
   it('garde les lignes non comprises avec leur numéro', () => {
-    expect(lecture.nonComprises).toEqual([{ numero: 17, texte: 'Cursor:' }])
+    expect(lecture.nonComprises).toEqual([{ numero: 35, texte: '..etc' }])
+  })
+
+  it('met à part les libellés laissés sans montant', () => {
+    expect(lecture.sansMontant).toEqual([
+      { numero: 17, texte: 'Cursor:' },
+      { numero: 34, texte: 'Carburant:€ (à remplir)' },
+    ])
+  })
+
+  it('reconnaît les titres soulignés, précisés ou entre parenthèses', () => {
+    const l = lireNoteDeDepenses(
+      [
+        'Juin () :',
+        'Entrée : ------------',
+        'Prime:100€',
+        'Dépenses/IDF :',
+        'Pain:2€',
+        'Savings(-):',
+        'PEL:50€',
+        '(AVRIL) (partie perdue):',
+        'Factures: ----------',
+        'Box:30€',
+      ].join('\n'),
+    )
+    expect(l.lignes.map((x) => [x.libelle, x.mois, x.rubrique, x.groupeDuBloc])).toEqual([
+      ['Prime', 6, 'entree', null],
+      ['Pain', 6, 'depense', null],
+      ['PEL', 6, 'epargne', null],
+      ['Box', 4, 'depense', 0],
+    ])
+    expect(l.nonComprises).toEqual([])
   })
 
   it('remet la rubrique à zéro à chaque nouveau mois', () => {
