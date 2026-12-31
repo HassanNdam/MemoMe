@@ -16,6 +16,11 @@ export interface LigneDeNote extends LigneLue {
   /** Numéro de la ligne dans le texte, à partir de 1. */
   numero: number
   rubrique: Rubrique | null
+  /**
+   * Le groupe de dépenses que le bloc suggère : « Factures » pour le logement et les charges,
+   * « Help » pour la famille, « Investment » pour les projets. Null sinon.
+   */
+  groupeDuBloc: number | null
   /** Le mois du dernier titre de mois rencontré (1 à 12), ou null. */
   mois: number | null
 }
@@ -60,13 +65,20 @@ const MOIS: Record<string, number> = {
   december: 12,
 }
 
-const RUBRIQUES: [RegExp, Rubrique][] = [
-  [/^(entrees?|enrees?|revenus?)$/, 'entree'],
-  [/^(savings?|epargnes?)$/, 'epargne'],
-  [
-    /^(depenses?|factures?|help|aides?|investments?|investissements?)(\s+[a-z ()]+)?(\s+\d{4})?$/,
-    'depense',
-  ],
+interface Bloc {
+  rubrique: Rubrique
+  groupe: number | null
+}
+
+/** Un titre de bloc : un mot connu, suivi au plus d'une précision (« Help (aides) ») ou d'une année. */
+const SUITE = String.raw`(\s+[a-z ()]+)?(\s+\d{4})?$`
+const BLOCS: [RegExp, Bloc][] = [
+  [/^(entrees?|enrees?|revenus?)$/, { rubrique: 'entree', groupe: null }],
+  [/^(savings?|epargnes?)$/, { rubrique: 'epargne', groupe: null }],
+  [new RegExp('^factures?' + SUITE), { rubrique: 'depense', groupe: 0 }],
+  [new RegExp('^(help|aides?)' + SUITE), { rubrique: 'depense', groupe: 3 }],
+  [new RegExp('^(investments?|investissements?)' + SUITE), { rubrique: 'depense', groupe: 4 }],
+  [new RegExp('^depenses?' + SUITE), { rubrique: 'depense', groupe: null }],
 ]
 
 /** Sans accents, en minuscules, sans deux-points ni parenthèses autour. */
@@ -85,9 +97,9 @@ function lireTitreDeMois(texte: string): number | null {
   return m ? (MOIS[m[1]] ?? null) : null
 }
 
-function lireRubrique(texte: string): Rubrique | null {
+function lireBloc(texte: string): Bloc | null {
   const t = entete(texte)
-  for (const [motif, rubrique] of RUBRIQUES) if (motif.test(t)) return rubrique
+  for (const [motif, bloc] of BLOCS) if (motif.test(t)) return bloc
   return null
 }
 
@@ -96,7 +108,7 @@ const estTotal = (texte: string) => /^(s?t|totaux?|total)\s*:/i.test(nettoyer(te
 
 export function lireNoteDeDepenses(texte: string): LectureDeNote {
   const lecture: LectureDeNote = { lignes: [], nonComprises: [], totauxIgnores: [] }
-  let rubrique: Rubrique | null = null
+  let bloc: Bloc | null = null
   let mois: number | null = null
   texte.split(/\r?\n/).forEach((brut, i) => {
     const numero = i + 1
@@ -109,17 +121,23 @@ export function lireNoteDeDepenses(texte: string): LectureDeNote {
     const titre = lireTitreDeMois(brut)
     if (titre) {
       mois = titre
-      rubrique = null
+      bloc = null
       return
     }
-    const r = lireRubrique(brut)
-    if (r) {
-      rubrique = r
+    const nouveauBloc = lireBloc(brut)
+    if (nouveauBloc) {
+      bloc = nouveauBloc
       return
     }
     const ligne = lireLigne(brut)
     if (ligne) {
-      lecture.lignes.push({ ...ligne, numero, rubrique, mois })
+      lecture.lignes.push({
+        ...ligne,
+        numero,
+        rubrique: bloc?.rubrique ?? null,
+        groupeDuBloc: bloc?.groupe ?? null,
+        mois,
+      })
       return
     }
     lecture.nonComprises.push({ numero, texte: nettoyer(brut) })

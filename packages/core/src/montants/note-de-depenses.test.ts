@@ -53,6 +53,21 @@ describe('lireNoteDeDepenses', () => {
     )
   })
 
+  it('donne le groupe que suggère le bloc', () => {
+    expect(lecture.lignes.map((l) => [l.libelle, l.groupeDuBloc])).toEqual([
+      ['Salaire', null],
+      ['Freelance', null],
+      ['Courses', null],
+      ['Taxi', null],
+      ['Loyer', 0],
+      ['Livret', null],
+      ['Famille', 3],
+      ['Marché', null],
+    ])
+    const invest = lireNoteDeDepenses('Investments :\nOrdinateur:800€')
+    expect(invest.lignes[0]).toMatchObject({ rubrique: 'depense', groupeDuBloc: 4 })
+  })
+
   it('ignore les totaux déjà calculés', () => {
     expect(lecture.totauxIgnores.map((t) => t.texte)).toEqual([
       'T:2100€',

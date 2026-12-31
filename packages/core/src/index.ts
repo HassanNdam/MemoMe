@@ -15,3 +15,8 @@ export * from './montants/devise.ts'
 export * from './montants/lecture.ts'
 export * from './montants/note-de-depenses.ts'
 export * from './montants/format.ts'
+
+// Classement
+export * from './classement/cle.ts'
+export { MOTS_CLES, type RegleMotsCles } from './classement/mots-cles.ts'
+export * from './classement/classer.ts'
