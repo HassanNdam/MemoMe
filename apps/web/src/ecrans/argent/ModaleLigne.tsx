@@ -7,7 +7,7 @@ import {
   valeurClassement,
 } from '../../appli/classements.ts'
 import { useActions } from '../../appli/donnees.ts'
-import { Bouton } from '../../ui/Bouton.tsx'
+import { Bouton, BoutonRond } from '../../ui/Bouton.tsx'
 import { Champ, ChampListe } from '../../ui/Champs.tsx'
 import { Modale } from '../../ui/Modale.tsx'
 import { useToast } from '../../ui/toast.ts'
@@ -93,15 +93,13 @@ export function ModaleLigne({
       onFermer={onFermer}
       actions={
         <>
-          <Bouton
-            variante="texte"
-            taille="petit"
+          {/* Une icône seule : avec un libellé, les trois boutons ne tiennent pas sur un téléphone. */}
+          <BoutonRond
             icone="corbeille"
+            etiquette="Supprimer la ligne"
             className="mr-auto"
             onClick={supprimer}
-          >
-            Supprimer
-          </Bouton>
+          />
           <Bouton variante="secondaire" taille="petit" onClick={onFermer}>
             Annuler
           </Bouton>

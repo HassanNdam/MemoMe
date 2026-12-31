@@ -85,7 +85,7 @@ test('on corrige un montant, on supprime une ligne et on annule', async ({ page 
   await expect(courses).toContainText('76,22 €')
 
   await courses.click()
-  await fenetre.getByRole('button', { name: 'Supprimer' }).click()
+  await fenetre.getByRole('button', { name: 'Supprimer la ligne' }).click()
   await expect(page.getByText('Ligne supprimée')).toBeVisible()
   await expect(bloc(page, 'Vie courante')).toHaveCount(0)
   await page.getByRole('button', { name: 'Annuler' }).click()
