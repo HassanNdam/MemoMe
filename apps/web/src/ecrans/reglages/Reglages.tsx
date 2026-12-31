@@ -7,7 +7,7 @@ import { useTheme, type Theme } from '../../appli/theme.ts'
 import { Bouton } from '../../ui/Bouton.tsx'
 import { classesBouton } from '../../ui/classes-bouton.ts'
 import { Modale } from '../../ui/Modale.tsx'
-import { Carte, Section, TitreEcran } from '../../ui/Surfaces.tsx'
+import { Carte, Groupe, Nombre, Rang, Section, TitreEcran } from '../../ui/Surfaces.tsx'
 
 const THEMES: { valeur: Theme; texte: string }[] = [
   { valeur: 'light', texte: 'Clair' },
@@ -21,6 +21,7 @@ export function Reglages() {
   const theme = useTheme()
   const [effacer, setEffacer] = useState(false)
   const notes = d.notes.filter((n) => !n.supprimeLe).length
+  const jetees = d.notes.length - notes
 
   return (
     <>
@@ -79,6 +80,17 @@ export function Reglages() {
             La sauvegarde est un fichier JSON : garde-le sur iCloud Drive ou Google Drive.
           </p>
         </Carte>
+      </Section>
+      <Section titre="Corbeille">
+        <Groupe>
+          <Rang
+            vers={A.corbeille}
+            titre="Notes supprimées"
+            detail="Gardées 30 jours, puis effacées"
+            fin={<Nombre>{jetees}</Nombre>}
+            chevron
+          />
+        </Groupe>
       </Section>
       <Section titre="Sauvegardes automatiques">
         <Carte className="grid gap-2 text-base">

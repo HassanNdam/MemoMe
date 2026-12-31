@@ -4,17 +4,18 @@ import {
   formaterJour,
   STATUTS,
   type Note,
+  type Statut,
   type Vue,
 } from '@memome/core'
 import { useState } from 'react'
-import { Link, Navigate, useParams, useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { A } from '../../appli/adresses.ts'
-import { useBientot } from '../../appli/bientot.ts'
 import {
   extrait,
   notesDe,
   parModification,
   trouverCategorie,
+  useActions,
   useDonnees,
 } from '../../appli/donnees.ts'
 import { useOrdi } from '../../appli/ecran.ts'
@@ -24,11 +25,19 @@ import { Etiquette, EtiquetteNote, Pastille, PuceEcheance } from '../../ui/Reper
 import { Groupe, TitreEcran, Vide } from '../../ui/Surfaces.tsx'
 import { cx } from '../../ui/cx.ts'
 import { Editeur } from '../notes/Editeur.tsx'
-import { CarteNote } from '../notes/RangNote.tsx'
+import { CarteNote, TYPE_GLISSE } from '../notes/RangNote.tsx'
 import { Introuvable } from '../erreurs/Introuvable.tsx'
 import { useModaleCategorie } from './modale-categorie.ts'
 
-function Tableau({ notes }: { notes: Note[] }) {
+/**
+ * Les colonnes À faire, En cours, Fait. Sur ordinateur, on glisse une carte d'une colonne à
+ * l'autre ; partout, le statut se change aussi dans la note (sans glisser, au clavier ou au doigt).
+ */
+function Tableau({ notes, archives }: { notes: Note[]; archives: boolean }) {
+  const actions = useActions()
+  const ordi = useOrdi()
+  const [survol, setSurvol] = useState<Statut | null>(null)
+  const glisser = ordi && !archives
   return (
     // contain-paint : sans lui, Chrome sur mobile élargit la page à la largeur des colonnes cachées
     // et les onglets du bas sortent de l'écran.
@@ -45,7 +54,30 @@ function Tableau({ notes }: { notes: Note[] }) {
           <section
             key={s.id}
             aria-label={`${s.nom} : ${colonne.length}`}
-            className="grid min-h-[120px] min-w-0 snap-start content-start gap-2 rounded-grand border border-ligne bg-surface-2 p-2.5"
+            data-statut={s.id}
+            className={cx(
+              'grid min-h-[120px] min-w-0 snap-start content-start gap-2 rounded-grand border border-ligne bg-surface-2 p-2.5',
+              survol === s.id && 'border-accent bg-accent-pale outline-2 outline-accent',
+            )}
+            {...(glisser && {
+              onDragOver: (e) => {
+                if (!e.dataTransfer.types.includes(TYPE_GLISSE)) return
+                e.preventDefault()
+                e.dataTransfer.dropEffect = 'move'
+                setSurvol(s.id)
+              },
+              onDragLeave: (e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSurvol(null)
+              },
+              onDrop: (e) => {
+                const id = e.dataTransfer.getData(TYPE_GLISSE)
+                setSurvol(null)
+                if (!id) return
+                e.preventDefault()
+                actions.changerStatut(id, s.id)
+              },
+              onDragEnd: () => setSurvol(null),
+            })}
           >
             <h2 className="flex items-center justify-between px-1 pt-1 pb-0.5 font-sans text-[15px] leading-none font-bold tracking-normal">
               <Etiquette statut={s.id} />
@@ -57,7 +89,7 @@ function Tableau({ notes }: { notes: Note[] }) {
               <ul className="grid gap-2">
                 {colonne.map((n) => (
                   <li key={n.id}>
-                    <CarteNote note={n} />
+                    <CarteNote note={n} glissable={glisser} />
                   </li>
                 ))}
               </ul>
@@ -71,6 +103,7 @@ function Tableau({ notes }: { notes: Note[] }) {
   )
 }
 
+/** Les notes l'une sous l'autre ; sur ordinateur, la note choisie s'ouvre à côté. */
 function Liste({ notes, archives }: { notes: Note[]; archives: boolean }) {
   const d = useDonnees()
   const ordi = useOrdi()
@@ -145,18 +178,27 @@ function Liste({ notes, archives }: { notes: Note[]; archives: boolean }) {
 export function Categorie() {
   const { id = '' } = useParams()
   const d = useDonnees()
-  const bientot = useBientot()
+  const actions = useActions()
+  const ordi = useOrdi()
+  const naviguer = useNavigate()
+  const [, setParams] = useSearchParams()
   const ouvrirCategorie = useModaleCategorie()
   const categorie = trouverCategorie(d, id)
-  // La vue choisie ici vaut pour la visite ; elle sera enregistrée avec la catégorie au sprint 3.
-  const [vue, setVue] = useState<Vue | null>(null)
 
   if (id === 'argent') return <Navigate to={A.argent} replace />
   if (!categorie) return <Introuvable quoi="Cette catégorie n’existe pas, ou plus." />
 
   const archives = categorie.id === CATEGORIE_ARCHIVES
-  const affichee = vue ?? categorie.vue
+  // L'affichage choisi ici devient celui de la catégorie, sur cet appareil et, au sprint 5, partout.
+  const affichee = categorie.vue
   const notes = notesDe(d, categorie.id)
+
+  const nouvelle = () => {
+    const note = actions.nouvelleNote(categorie.id)
+    // En liste sur ordinateur, la note neuve s'ouvre à côté ; sinon, en plein écran.
+    if (ordi && affichee === 'liste') setParams({ note: note.id }, { replace: true })
+    else naviguer(A.note(note.id))
+  }
 
   return (
     <>
@@ -168,7 +210,7 @@ export function Categorie() {
             <Segment<Vue>
               etiquette="Affichage"
               valeur={affichee}
-              onChange={setVue}
+              onChange={(vue) => actions.changerVue(categorie.id, vue)}
               options={[
                 { valeur: 'liste', texte: 'Liste', icone: 'liste' },
                 { valeur: 'tableau', texte: 'Tableau', icone: 'colonnes' },
@@ -180,7 +222,7 @@ export function Categorie() {
               onClick={() => ouvrirCategorie(categorie.id)}
             />
             {!archives && (
-              <Bouton taille="petit" icone="plus" onClick={() => bientot('Nouvelle note', 3)}>
+              <Bouton taille="petit" icone="plus" onClick={nouvelle}>
                 Nouvelle
               </Bouton>
             )}
@@ -188,7 +230,7 @@ export function Categorie() {
         }
       />
       {affichee === 'tableau' ? (
-        <Tableau notes={notes} />
+        <Tableau notes={notes} archives={archives} />
       ) : (
         <Liste notes={notes} archives={archives} />
       )}

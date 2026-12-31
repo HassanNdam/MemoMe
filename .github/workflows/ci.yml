@@ -32,9 +32,15 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test # cœur (packages/core) et appli (apps/web)
       - run: pnpm --filter @memome/web build
-      # À activer au sprint 3, quand les premiers écrans existent :
-      # - run: pnpm --filter @memome/web exec playwright install --with-deps chromium
-      # - run: pnpm --filter @memome/web test:e2e        # Playwright + axe (accessibilité)
+      # Parcours dans Chromium, sur ordinateur et sur mobile, avec l'audit axe (WCAG 2.2 AA).
+      - run: pnpm --filter @memome/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @memome/web test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: parcours-playwright
+          path: apps/web/playwright-report
+          retention-days: 7
 
   api:
     name: api

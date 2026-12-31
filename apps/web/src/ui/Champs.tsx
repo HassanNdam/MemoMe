@@ -14,20 +14,41 @@ import { cx } from './cx.ts'
 export const CLASSES_ENTREE =
   'h-[50px] w-full min-w-0 rounded-moyen border-[1.5px] border-ligne-forte bg-surface px-3.5 text-rang font-medium text-encre focus:border-encre'
 
-/** Un champ avec son libellé au-dessus. */
+/** Un champ avec son libellé au-dessus, et son erreur dessous (rouge, avec une icône). */
 export function Champ({
   libelle,
   compact = false,
+  erreur,
   className,
   ...reste
-}: { libelle: string; compact?: boolean } & InputHTMLAttributes<HTMLInputElement>) {
+}: {
+  libelle: string
+  compact?: boolean
+  erreur?: string | null
+} & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId()
   return (
     <div className={cx('grid gap-1.5', className)}>
       <label htmlFor={id} className="text-sm leading-tight font-semibold text-gris">
         {libelle}
       </label>
-      <input id={id} className={cx(CLASSES_ENTREE, compact && 'h-11! text-base!')} {...reste} />
+      <input
+        id={id}
+        aria-invalid={erreur ? true : undefined}
+        aria-describedby={erreur ? `${id}-erreur` : undefined}
+        className={cx(
+          CLASSES_ENTREE,
+          compact && 'h-11! text-base!',
+          erreur && 'border-erreur! focus:border-erreur!',
+        )}
+        {...reste}
+      />
+      {erreur && (
+        <small id={`${id}-erreur`} className="flex items-start gap-1.5 text-sm text-erreur">
+          <Icone nom="alerte" className="mt-px size-[15px] flex-none" />
+          {erreur}
+        </small>
+      )}
     </div>
   )
 }

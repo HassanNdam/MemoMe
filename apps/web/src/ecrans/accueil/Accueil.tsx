@@ -1,9 +1,15 @@
 import { formaterEuros as eur } from '@memome/core'
 import { useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router'
 import { A } from '../../appli/adresses.ts'
-import { useBientot } from '../../appli/bientot.ts'
 import { COULEURS_GROUPES } from '../../appli/couleurs.ts'
-import { categorieDe, categoriesVisibles, notesDe, useDonnees } from '../../appli/donnees.ts'
+import {
+  categorieDe,
+  categoriesVisibles,
+  notesDe,
+  useActions,
+  useDonnees,
+} from '../../appli/donnees.ts'
 import { dateLongue, nomCourtDuMois, nomDuMois, pluriel } from '../../appli/mois.ts'
 import { tableauDeBord, type TableauDeBord } from '../../appli/tableau-de-bord.ts'
 import { Bouton, LienBouton } from '../../ui/Bouton.tsx'
@@ -13,6 +19,7 @@ import { BarreSegmentee, Jauge, Kpi, NoteKpi } from '../../ui/Mesures.tsx'
 import { Pastille } from '../../ui/Reperes.tsx'
 import { Carte, Groupe, Nombre, Rang, Section, TitreEcran, Vide } from '../../ui/Surfaces.tsx'
 import { cx } from '../../ui/cx.ts'
+import { useToast } from '../../ui/toast.ts'
 import { useModaleCategorie } from '../categories/modale-categorie.ts'
 import { RangNote } from '../notes/RangNote.tsx'
 
@@ -317,11 +324,27 @@ function SixMois({ t }: { t: TableauDeBord }) {
 
 export function Accueil() {
   const d = useDonnees()
-  const bientot = useBientot()
+  const actions = useActions()
+  const toast = useToast()
+  const naviguer = useNavigate()
   const ouvrirCategorie = useModaleCategorie()
   const [capture, setCapture] = useState('')
   const t = tableauDeBord(d)
-  const vide = d.notes.length === 0
+  const vide = !d.notes.some((n) => !n.supprimeLe)
+
+  const noter = () => {
+    if (!capture.trim()) return
+    const note = actions.noter(capture)
+    if (!note) {
+      toast('Écris quelques mots avant d’enregistrer')
+      return
+    }
+    setCapture('')
+    toast(`Ajoutée dans ${categorieDe(d, note).nom}`, {
+      texte: 'Ouvrir',
+      faire: () => naviguer(A.note(note.id)),
+    })
+  }
 
   return (
     <>
@@ -339,7 +362,11 @@ export function Accueil() {
             >
               Dépense
             </LienBouton>
-            <Bouton taille="petit" icone="plus" onClick={() => bientot('Nouvelle note', 3)}>
+            <Bouton
+              taille="petit"
+              icone="plus"
+              onClick={() => naviguer(A.note(actions.nouvelleNote().id))}
+            >
               Nouvelle note
             </Bouton>
           </>
@@ -365,7 +392,7 @@ export function Accueil() {
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault()
-            if (capture.trim()) bientot('Noter vite', 3)
+            noter()
           }
         }}
         placeholder="Noter quelque chose…"

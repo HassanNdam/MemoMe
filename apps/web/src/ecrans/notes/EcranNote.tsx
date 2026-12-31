@@ -1,11 +1,11 @@
 import { useNavigate, useParams } from 'react-router'
 import { A } from '../../appli/adresses.ts'
-import { useBientot } from '../../appli/bientot.ts'
 import { categorieDe, trouverNote, useDonnees } from '../../appli/donnees.ts'
 import { Focus } from '../../mise-en-page/Focus.tsx'
 import { BoutonRond } from '../../ui/Bouton.tsx'
 import { Pastille, Puce } from '../../ui/Reperes.tsx'
 import { Editeur } from './Editeur.tsx'
+import { useJeterNote } from './jeter.ts'
 
 /** Retour à l'écran d'avant ; à l'accueil si la note a été ouverte directement (lien, favori). */
 function useRetour() {
@@ -16,7 +16,7 @@ function useRetour() {
 export function EcranNote() {
   const { id = '' } = useParams()
   const d = useDonnees()
-  const bientot = useBientot()
+  const jeter = useJeterNote()
   const retour = useRetour()
   const note = trouverNote(d, id)
 
@@ -24,7 +24,7 @@ export function EcranNote() {
     return (
       <Focus entete={<BoutonRond icone="gauche" etiquette="Retour" onClick={retour} />}>
         <h1 className="text-[1.9rem] leading-tight font-bold">Note introuvable</h1>
-        <p className="text-gris">Elle a peut-être été supprimée sur un autre appareil.</p>
+        <p className="text-gris">Elle a peut-être été supprimée, ici ou sur un autre appareil.</p>
       </Focus>
     )
   }
@@ -40,15 +40,13 @@ export function EcranNote() {
           </Puce>
           <span className="flex-1" />
           {!note.archive && (
-            <span className="px-2 text-mini whitespace-nowrap text-gris max-[359px]:hidden">
-              Non enregistrée
-            </span>
-          )}
-          {!note.archive && (
             <BoutonRond
               icone="corbeille"
               etiquette="Supprimer la note"
-              onClick={() => bientot('Supprimer une note', 3)}
+              onClick={() => {
+                jeter(note.id)
+                retour()
+              }}
             />
           )}
         </>

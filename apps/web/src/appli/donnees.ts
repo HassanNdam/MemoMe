@@ -1,22 +1,18 @@
 import {
   categoriesFixes,
+  dansLOrdre,
   momentDe,
-  type Budget,
   type Categorie,
   type CleMois,
   type Jour,
-  type LigneBudget,
   type Note,
 } from '@memome/core'
 import { createContext, use } from 'react'
+import type { Donnees } from './stockage/depot.ts'
+import type { Actions } from './stockage/magasin.ts'
 
-/** Tout ce que l'appli affiche. Au sprint 3, ces listes viendront d'IndexedDB (Dexie). */
-export interface Donnees {
-  categories: Categorie[]
-  notes: Note[]
-  budgets: Budget[]
-  lignes: LigneBudget[]
-}
+/** Tout ce que l'appli affiche : lu dans IndexedDB (Dexie), ou en mémoire avec ?demo. */
+export type { Donnees }
 
 export interface EtatDonnees extends Donnees {
   /** Le jour de l'appareil : les échéances et le mois en cours en dépendent. */
@@ -59,12 +55,20 @@ export function useDonnees(): EtatDonnees {
 
 export const ContexteDonnees = createContext<EtatDonnees | null>(null)
 
+export const ContexteActions = createContext<Actions | null>(null)
+
+/** Tout ce qui change les données : noter, enregistrer une note, ranger les catégories… */
+export function useActions(): Actions {
+  const a = use(ContexteActions)
+  if (!a) throw new Error('useActions doit être appelé sous <FournisseurDonnees>')
+  return a
+}
+
 /* ---------- Lectures ---------- */
 
 const vivant = (e: { supprimeLe: string | null }) => !e.supprimeLe
 
-export const categoriesVisibles = (d: Donnees) =>
-  d.categories.filter(vivant).toSorted((a, b) => a.ordre - b.ordre)
+export const categoriesVisibles = (d: Donnees) => dansLOrdre(d.categories)
 
 export const trouverCategorie = (d: Donnees, id: string) =>
   d.categories.find((c) => c.id === id && vivant(c))

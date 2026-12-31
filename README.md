@@ -79,6 +79,7 @@ cd apps/api && composer install && cp .env.example .env && php artisan key:gener
 | Commande                                     | Rôle                                                                          |
 | -------------------------------------------- | ----------------------------------------------------------------------------- |
 | `pnpm lint` · `pnpm typecheck` · `pnpm test` | contrôles du web et du cœur (couverture du cœur ≥ 95 %)                       |
+| `pnpm --filter @memome/web test:e2e`         | parcours Playwright et audit axe, ordinateur et mobile (compile d'abord)      |
 | `pnpm jeu-de-test --excel … --note …`        | jeu local des vraies dépenses pour les tests du cœur (voir `tools/README.md`) |
 | `pnpm format`                                | met en forme TypeScript, CSS, Markdown, YAML (Prettier)                       |
 | `cd apps/api && php artisan test`            | tests de l'API (Pest)                                                         |

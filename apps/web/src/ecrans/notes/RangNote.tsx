@@ -1,4 +1,5 @@
 import { formaterJour, type Note } from '@memome/core'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { A } from '../../appli/adresses.ts'
 import { categorieDe, extrait, useDonnees } from '../../appli/donnees.ts'
@@ -40,15 +41,34 @@ export function RangNote({ note, echeance = false }: { note: Note; echeance?: bo
   )
 }
 
+/** Ce que transporte une carte glissée : l'identifiant de sa note. */
+export const TYPE_GLISSE = 'application/x-memome-note'
+
 /** Une carte du tableau façon Trello : titre, début du texte, statut, échéance et cases. */
-export function CarteNote({ note }: { note: Note }) {
+export function CarteNote({ note, glissable = false }: { note: Note; glissable?: boolean }) {
   const d = useDonnees()
+  const [glissee, setGlissee] = useState(false)
   const debut = extrait(note)
   const fait = note.statut === 'fait'
   return (
     <Link
       to={A.note(note.id)}
-      className="grid w-full min-w-0 gap-2 rounded-moyen border border-ligne bg-surface px-3.5 py-3 text-left hover:border-ligne-forte"
+      draggable={glissable}
+      onDragStart={
+        glissable
+          ? (e) => {
+              e.dataTransfer.setData(TYPE_GLISSE, note.id)
+              e.dataTransfer.effectAllowed = 'move'
+              setGlissee(true)
+            }
+          : undefined
+      }
+      onDragEnd={glissable ? () => setGlissee(false) : undefined}
+      className={cx(
+        'grid w-full min-w-0 gap-2 rounded-moyen border border-ligne bg-surface px-3.5 py-3 text-left hover:border-ligne-forte',
+        glissable && 'cursor-grab active:cursor-grabbing',
+        glissee && 'opacity-50',
+      )}
     >
       <strong
         className={cx(
