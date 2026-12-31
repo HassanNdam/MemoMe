@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { FUSEAU } from './e2e/fuseau.ts'
 
 // Les parcours tournent sur l'appli compilée (vite preview), comme en production.
 // En CI, la compilation est faite juste avant ; en local, elle est relancée ici.
@@ -15,7 +16,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     locale: 'fr-FR',
-    timezoneId: 'Europe/Paris',
+    timezoneId: FUSEAU,
     // Le service worker garderait l'ancienne version d'un essai à l'autre.
     serviceWorkers: 'block',
     trace: 'retain-on-failure',
