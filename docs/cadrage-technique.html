@@ -213,7 +213,7 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 3h14l8 8v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#F2C230"/><path d="M20 3v6a2 2 0 0 0 2 2h6" fill="#D9A514"/><path d="M9 16h12M9 21h8" stroke="#1B1A17" stroke-width="2.4" stroke-linecap="round"/></svg>
       <span class="mot">MemoMe</span>
       <span class="sep" aria-hidden="true"></span>
-      <span class="meta">Cadrage technique de la version hébergée · version 0.2 · validé le 31 décembre 2026</span>
+      <span class="meta">Cadrage technique de la version hébergée · version 0.5 · validé le 31 décembre 2026, puis archives, étiquettes et tableau de bord ajoutés, et socle du sprint 0 reporté le même jour</span>
     </div>
     <div style="display:grid;gap:16px">
       <h1>Une appli installable sur ton IONOS, puis sur l'App Store avec le même code</h1>
@@ -243,7 +243,7 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
       <article class="carte">
         <div class="tete"><span class="num">ADR-02</span><h3>API en Laravel et MySQL</h3></div>
         <p>PHP et MySQL tournent nativement sur ton mutualisé. Laravel apporte la connexion (Sanctum), les migrations, les e-mails et le planificateur, utile pour les sauvegardes de nuit et les rappels. C'est aussi ton terrain de certification.</p>
-        <div class="puces"><span class="puce">PHP 8.3+</span><span class="puce">Laravel 12+</span><span class="puce">MySQL / MariaDB</span><span class="puce">Sanctum</span><span class="puce">Pest</span></div>
+        <div class="puces"><span class="puce">PHP 8.3+</span><span class="puce">Laravel 13</span><span class="puce">MySQL / MariaDB</span><span class="puce">Sanctum</span><span class="puce">Pest</span></div>
         <p class="ecarte"><b>Écarté :</b> PHP sans framework, où connexion, migrations et tâches planifiées seraient à refaire. Node, fragile sur mutualisé. Supabase ou Firebase, qui sortent tes données de ton hébergement.</p>
       </article>
       <article class="carte">
@@ -398,13 +398,13 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
     <div class="section-head">
       <span class="eyebrow">Organisation</span>
       <h2 id="t-depot">Le dépôt, la base et l'API</h2>
-      <p>Le dépôt est créé hors de OneDrive : les dossiers <code>node_modules</code> et <code>vendor</code> y rendraient tout très lent.</p>
+      <p>Le dépôt vit hors de OneDrive, dans <code>C:\laragon\www\memome</code>, car <code>node_modules</code> et <code>vendor</code> y rendraient tout très lent. Sur GitHub : <code>HassanNdam/MemoMe</code>, branche par défaut <code>develop</code>.</p>
     </div>
     <div class="grille">
       <pre class="arbre" aria-label="Arborescence du dépôt">memome/
 ├── apps/
 │   ├── web/           <span class="c"># React + Vite, PWA</span>
-│   ├── api/           <span class="c"># Laravel</span>
+│   ├── api/           <span class="c"># Laravel ; public/ est la racine du site</span>
 │   └── ios/           <span class="c"># Capacitor, plus tard</span>
 ├── packages/
 │   └── core/          <span class="c"># notes, montants, budget, synchro</span>
@@ -412,11 +412,13 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
 ├── maquettes/         <span class="c"># prototype et charte</span>
 ├── docs/
 │   ├── adr/           <span class="c"># fiches de décision</span>
-│   ├── runbooks/      <span class="c"># déployer, revenir en arrière</span>
+│   ├── runbooks/      <span class="c"># mettre en ligne à la main, revenir en arrière</span>
 │   └── cadrage-technique.html
 ├── .github/workflows/ <span class="c"># contrôles automatiques (CI)</span>
 ├── mise-en-ligne/     <span class="c"># paquets prêts à envoyer, hors Git</span>
-└── scripts/mise-en-ligne.sh <span class="c"># prépare le paquet</span></pre>
+└── scripts/
+    ├── appli-locale.sh  <span class="c"># compile l'appli pour memome.localhost</span>
+    └── mise-en-ligne.sh <span class="c"># prépare le paquet</span></pre>
       <article class="carte">
         <h3>Données en ligne (MySQL)</h3>
         <div class="tableau" style="border:0">
@@ -426,7 +428,7 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
               <tr><td class="m">login_codes</td><td>lien et code hachés, valables 10 min, 5 essais</td></tr>
               <tr><td class="m">personal_access_tokens</td><td>un jeton par appareil connecté, valable un an, révocable</td></tr>
               <tr><td class="m">categories</td><td>nom, couleur, vue par défaut (liste ou tableau), ordre</td></tr>
-              <tr><td class="m">notes</td><td>titre, texte, cases à cocher, échéance, statut, objectif, sources, créée, modifiée, supprimée (corbeille 30 jours)</td></tr>
+              <tr><td class="m">notes</td><td>titre, texte, cases à cocher, échéance, statut (À faire, En cours, Fait), objectif, archive (lecture seule), sources, créée, modifiée, supprimée (corbeille 30 jours)</td></tr>
               <tr><td class="m">budgets</td><td>année, montant prévu par groupe, épargne prévue</td></tr>
               <tr><td class="m">budget_lines</td><td>mois, libellé, valeur notée, montant en euros, type (dépense, entrée, épargne, mouvement), groupe</td></tr>
               <tr><td class="m">label_dictionary</td><td>libellé → groupe, appris de tes 5 ans de dépenses et de chaque correction</td></tr>
@@ -449,7 +451,7 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
           <tr><td class="m">GET /export · POST /import</td><td>tout en JSON, au format du prototype (sert aussi à la bascule depuis le prototype)</td></tr>
           <tr><td class="m">GET · POST /backups</td><td>liste des sauvegardes ; en lancer une ; restaurer</td></tr>
           <tr><td class="m">GET /export/ios?jeton=…</td><td>export à jeton dédié, lu chaque soir par le raccourci iPhone pour iCloud Drive</td></tr>
-          <tr><td class="m">GET /health</td><td>état de l'API, utilisé par la surveillance et vérifié après chaque mise en ligne</td></tr>
+          <tr><td class="m">GET /health</td><td>état de l'API et de la base, avec la version (503 si la base ne répond pas) ; utilisé par la surveillance et vérifié après chaque mise en ligne</td></tr>
         </tbody>
       </table>
     </div>
@@ -467,7 +469,7 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
         <tbody>
           <tr><td class="m">memome.ton-domaine.fr</td><td>l'appli ; elle appelle <code>memome.ton-domaine.fr/api/v1</code></td><td>connexion obligatoire, ton e-mail seulement</td></tr>
           <tr><td class="m">memome.ton-domaine.fr/docs/api</td><td>la documentation interactive de l'API (Scramble), utile pour l'appli iOS</td><td>réservée à ta session</td></tr>
-          <tr><td class="m">memome.localhost</td><td>l'appli en local sur ton PC (Laragon), avec des données d'exemple et l'outil d'inspection Telescope</td><td>ton PC seulement</td></tr>
+          <tr><td class="m">memome.localhost</td><td>l'appli en local sur ton PC (Laragon), avec Mailpit pour les e-mails ; données d'exemple et outil d'inspection Telescope ajoutés avec les premières tables (sprint 3)</td><td>ton PC seulement</td></tr>
           <tr><td class="m">staging.memome.ton-domaine.fr</td><td>la préproduction, prévue avec le déploiement automatique</td><td>plus tard</td></tr>
         </tbody>
       </table>
@@ -551,11 +553,11 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
       <div class="pipe">
         <div class="pipe-tete"><h3>Contrôle continu</h3><span class="fichier">ci.yml · chaque pull request et chaque push</span></div>
         <div class="etapes">
-          <span class="etape cle-e">Cœur : tests ≥ 95 %, dont tes totaux 2022-2026 retrouvés au centime</span>
-          <span class="etape">Web : lint, TypeScript, Vitest, build</span>
-          <span class="etape">API : Pint, Larastan, Pest sur MySQL</span>
-          <span class="etape">Parcours complets : Playwright</span>
-          <span class="etape">Accessibilité : axe, 0 erreur</span>
+          <span class="etape cle-e">Cœur : tests ≥ 95 %, dont tes totaux 2022-2026 retrouvés au centime (dès le sprint 1)</span>
+          <span class="etape">Web : Prettier, oxlint, TypeScript, Vitest, build</span>
+          <span class="etape">API : Pint, Larastan niveau 6, Pest sur MySQL 8.4</span>
+          <span class="etape">Parcours complets : Playwright (dès le sprint 3)</span>
+          <span class="etape">Accessibilité : axe, 0 erreur (dès le sprint 3)</span>
           <span class="etape">Titre de PR normé</span>
         </div>
       </div>
@@ -574,8 +576,8 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
         <div class="pipe-tete"><h3>Entretien</h3><span class="fichier">maintenance.yml · chaque semaine</span></div>
         <div class="etapes">
           <span class="etape">Audit des dépendances (composer, pnpm)</span>
-          <span class="etape">Mises à jour proposées (Renovate)</span>
-          <span class="etape">Vérification de la dernière sauvegarde Google Drive</span>
+          <span class="etape">Mises à jour proposées (Renovate), plus tard</span>
+          <span class="etape">Vérification de la dernière sauvegarde Google Drive (sprint 6)</span>
         </div>
       </div>
     </div>
@@ -584,11 +586,11 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
         <h3>Mettre en ligne à la main sur IONOS</h3>
         <ul>
           <li><code>scripts/mise-en-ligne.sh</code> compile l'appli, installe les dépendances PHP sans les outils de dev et rassemble tout dans <code>mise-en-ligne/memome-vX.Y.Z/</code>, avec une notice. Rien à installer chez IONOS.</li>
-          <li>En SSH : <code>php artisan down --render="errors::503" --retry=15 --refresh=15</code>. La page de maintenance aux couleurs de MemoMe s'affiche ; l'appli installée continue sur sa copie locale et renvoie ses changements après.</li>
-          <li>Envoi du paquet par SFTP (FileZilla) ou rsync, sans toucher au <code>.env</code> ni au dossier <code>storage/</code> du serveur.</li>
+          <li>En SSH : sauvegarde de la base dans <code>memome-sauvegardes/</code>, puis <code>php artisan down --render="errors::503" --retry=15 --refresh=15</code>. La page de maintenance aux couleurs de MemoMe s'affiche ; l'appli installée continue sur sa copie locale et renvoie ses changements après.</li>
+          <li>Envoi de l'archive (empreinte vérifiée), décompressée dans <code>memome-versions/vX.Y.Z/</code> sur le serveur, puis rsync vers l'appli ; ou envoi par SFTP (FileZilla, WinSCP). Jamais le <code>.env</code> ni le dossier <code>storage/</code> du serveur.</li>
           <li><code>php artisan migrate --force</code>, <code>php artisan optimize</code>, puis <code>php artisan up</code> : <code>/api/v1/health</code> doit répondre.</li>
-          <li>Retour arrière : renvoyer le paquet de la version précédente, gardé dans <code>mise-en-ligne/</code>.</li>
-          <li>Une fois, dans l'espace IONOS : racine du sous-domaine sur <code>apps/api/public</code>, et une tâche cron par minute pour le planificateur (sauvegardes, rappels, e-mails). Le <code>.env</code> n'est jamais dans le dépôt.</li>
+          <li>Retour arrière : remettre la version précédente, gardée dans <code>memome-versions/</code> sur le serveur et dans <code>mise-en-ligne/</code> sur ton PC ; si la version fautive avait des migrations (la notice le dit), <code>migrate:rollback</code> d'abord.</li>
+          <li>Une fois, dans l'espace IONOS : racine du sous-domaine sur <code>memome/apps/api/public</code>, et une tâche cron par minute pour le planificateur (sauvegardes, rappels, e-mails). Le <code>.env</code> n'est jamais dans le dépôt, et des <code>.htaccess</code> ferment tout sauf <code>public/</code>.</li>
         </ul>
       </article>
       <article class="carte">
@@ -651,6 +653,7 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
           <li>Accès MySQL et nombre de bases disponibles.</li>
           <li>Tâches cron disponibles dans ton offre.</li>
           <li>Racine d'un sous-domaine réglable sur un sous-dossier.</li>
+          <li><code>rsync --version</code> et <code>mysqldump --version</code>, pour l'envoi et la sauvegarde.</li>
         </ul>
       </article>
       <article class="carte">
@@ -690,6 +693,7 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
           <li>Codes hachés, valables 10 min, 5 essais ; limitation des requêtes.</li>
           <li>Un jeton par appareil, révocable depuis Réglages (téléphone perdu).</li>
           <li>Dépendances auditées chaque semaine.</li>
+          <li>Seul <code>public/</code> est servi : des <code>.htaccess</code> ferment <code>.env</code>, <code>vendor/</code> et <code>storage/</code>, même si un domaine pointe au-dessus.</li>
         </ul>
       </article>
       <article class="carte">
@@ -759,7 +763,7 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
   <section class="section" aria-labelledby="t-modules">
     <div class="section-head">
       <span class="eyebrow">Modules de l'appli</span>
-      <h2 id="t-modules">Douze modules, dont un prévu pour plus tard</h2>
+      <h2 id="t-modules">Treize modules, dont un prévu pour plus tard</h2>
       <p>Chaque écran du prototype appartient à un module. Le tableau dit ce qu'il demande côté serveur et dans quel sprint il est construit. La planche et l'écran Charte restent des outils du prototype.</p>
     </div>
     <div class="tableau">
@@ -769,13 +773,14 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
           <tr><td><b>Socle commun</b></td><td>composants de la charte, thèmes clair, sombre et automatique, menu latéral sur ordinateur, onglets sur mobile, appli installable</td><td>contrôles automatiques, paquet de mise en ligne, sous-domaine</td><td class="m">S0 · S2</td></tr>
           <tr><td><b>Maintenance et erreurs</b></td><td>page de maintenance, page introuvable, état hors connexion</td><td>page 503 de Laravel</td><td class="m">S0 · S2</td></tr>
           <tr><td><b>Connexion</b></td><td>connexion (lien et code)</td><td><code>/auth</code>, e-mail à la charte, jetons d'appareil</td><td class="m">S5</td></tr>
-          <tr><td><b>Accueil et saisie rapide</b></td><td>accueil : champ « Noter quelque chose… », Bientôt, Modifiées récemment, raccourcis</td><td>cœur (saisie rapide, échéances), IndexedDB</td><td class="m">S3</td></tr>
-          <tr><td><b>Catégories et notes</b></td><td>catégorie en liste, catégorie en tableau (glisser-déposer), note (cases, échéance, statut, étoile)</td><td><code>notes</code>, <code>categories</code>, corbeille</td><td class="m">S3</td></tr>
+          <tr><td><b>Accueil et tableau de bord</b></td><td>accueil : champ « Noter quelque chose… », indicateurs (dépensé du mois face au prévu, projets en cours, en retard, objectifs), où part l'argent, à décider, dépenses des 6 derniers mois, modifiées récemment ; le logo ramène à l'accueil</td><td>cœur (saisie rapide, échéances, totaux, rythme du mois), IndexedDB</td><td class="m">S3 · S4</td></tr>
+          <tr><td><b>Catégories et notes</b></td><td>catégorie en liste, catégorie en tableau (glisser-déposer), note (cases, échéance, étiquettes de statut en couleur, étoile), création et modification des catégories</td><td><code>notes</code>, <code>categories</code>, corbeille</td><td class="m">S3</td></tr>
           <tr><td><b>Échéances et objectifs</b></td><td>échéances, objectifs</td><td>cœur (échéances, avancement)</td><td class="m">S4</td></tr>
           <tr><td><b>Recherche</b></td><td>chercher (notes et lignes de budget)</td><td>sur l'appareil, sans serveur</td><td class="m">S4</td></tr>
           <tr><td><b>Argent</b></td><td>argent, budget de l'année, mois et saisie rapide</td><td><code>budgets</code>, <code>budget_lines</code>, <code>label_dictionary</code>, cœur (montants, classement, totaux)</td><td class="m">S4</td></tr>
           <tr><td><b>Synchronisation</b></td><td>état « Enregistré » sur tous les écrans, appareils connectés</td><td><code>/sync</code>, file d'envoi hors connexion</td><td class="m">S5</td></tr>
           <tr><td><b>Réglages, import et données</b></td><td>réglages, import des notes</td><td><code>/export</code>, <code>/import</code>, effacement</td><td class="m">S5 · S6</td></tr>
+          <tr><td><b>Archives</b></td><td>catégorie Archives : tes notes d'origine (dépenses 2022 à 2026, projets, Planning 2026) en lecture seule, budgets 2022 à 2025</td><td>champ <code>archive</code> sur les notes, import des archives, recherche sur 5 ans</td><td class="m">S5</td></tr>
           <tr><td><b>Sauvegardes et rappels</b></td><td>réglages (sauvegardes, rappels)</td><td>cron, API Google Drive, export pour Raccourcis, notifications web, e-mail du matin</td><td class="m">S6</td></tr>
           <tr><td><b>Appli iOS</b> <span class="etiq">plus tard</span></td><td>tous les écrans, repris par Capacitor</td><td>jetons d'appareil (déjà prévus), iCloud, notifications natives</td><td class="m">M1</td></tr>
         </tbody>
@@ -814,6 +819,7 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
       <li class="ok">Les trois sauvegardes chiffrées : serveur et Google Drive chaque nuit (30 copies sur le serveur), iCloud Drive chaque soir par l'appli Raccourcis.</li>
       <li class="ok">Pas de déploiement automatique pour l'instant : l'appli tourne d'abord en local, et tu la mets en ligne toi-même sur IONOS avec le paquet et la procédure préparés à chaque version.</li>
       <li><span>Avant ta première mise en ligne : le domaine exact pour <code>memome.</code> et le résultat de <code>php -v</code> en SSH chez IONOS.</span></li>
+      <li><span>Le dépôt GitHub <code>HassanNdam/MemoMe</code> est public pour l'instant : à passer en privé quand tu le décides.</span></li>
     </ul>
   </section>
 
@@ -829,13 +835,13 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
   // Plan des sprints : [identifiant, tâche, détail, sessions (null = à estimer)]
   const SPRINTS = [
     { id: "s0", num: "Sprint 0", titre: "Le socle", but: "Un dépôt, des contrôles automatiques et une appli qui tourne en local avant la première fonctionnalité.", livrable: "« Bonjour MemoMe » tourne en local, les contrôles passent au vert, et un paquet de mise en ligne est prêt avec sa procédure.", depend: "Cadrage validé.", taches: [
-      ["s0-1", "Dépôt GitHub privé", "hors de OneDrive, branches main et develop protégées, modèles de PR", 0.5],
+      ["s0-1", "Dépôt GitHub", "hors de OneDrive (laragon/www/memome), HassanNdam/MemoMe, branches main et develop protégées, modèle de PR", 0.5],
       ["s0-2", "Monorepo pnpm", "apps/web, apps/api, packages/core, tools", 1],
       ["s0-3", "Conventions", "EditorConfig, lint, Prettier, Pint, commitlint, CONTRIBUTING", 0.5],
       ["s0-4", "API Laravel", "/api/v1/health, documentation Scramble, premiers tests Pest", 1],
       ["s0-5", "Appli React", "Vite, PWA de base, Tailwind branché sur les jetons de MemoMe", 1],
       ["s0-6", "Pipeline ci.yml au vert", "lint, tests et build du web, du cœur et de l’API ; ne met rien en ligne", 1],
-      ["s0-7", "Tourner en local", "Laragon : base MySQL, Mailpit, adresse memome.localhost, données d’exemple", 0.5],
+      ["s0-7", "Tourner en local", "Laragon : base MySQL, Mailpit, adresse memome.localhost ; données d’exemple avec les premières tables (S3)", 0.5],
       ["s0-8", "Paquet de mise en ligne", "script qui compile et rassemble l’appli, page de maintenance 503, notice", 1],
       ["s0-9", "Procédure IONOS, avec toi", "php -v en SSH, base, sous-domaine, .env, cron, retour arrière", 0.5],
       ["s0-10", "Documentation", "README, fiches ADR 01 à 10, procédure de mise en ligne", 0.5]
@@ -861,8 +867,8 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
       ["s3-1", "Stockage local", "IndexedDB avec Dexie : notes et catégories", 1],
       ["s3-2", "Accueil et saisie rapide", "« Noter quelque chose… », Bientôt, Modifiées récemment", 1],
       ["s3-3", "Catégories en liste", "deux panneaux sur ordinateur, une liste sur mobile", 1],
-      ["s3-4", "Tableau façon Trello", "À faire, En cours, Fait ; glisser-déposer sur ordinateur, carrousel sur mobile", 1],
-      ["s3-5", "Éditeur de note", "enregistré pendant la frappe, cases à cocher, échéance, statut, étoile, corbeille", 1.5],
+      ["s3-4", "Tableau façon Trello", "À faire, En cours, Fait ; étiquette sur chaque carte ; glisser-déposer sur ordinateur, carrousel sur mobile", 1],
+      ["s3-5", "Éditeur de note", "enregistré pendant la frappe, cases à cocher, échéance, étiquettes À faire, En cours, Fait en couleur, étoile, corbeille", 1.5],
       ["s3-6", "Catégories modifiables", "renommer, couleur, ordre, vue par défaut", 0.5],
       ["s3-7", "Tests du parcours", "Playwright et axe sur la prise de notes", 0.5]
     ]},
@@ -873,7 +879,8 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
       ["s4-4", "Argent et budgets", "carte par année, groupes face au prévu, mois par mois", 1],
       ["s4-5", "Écran du mois", "saisie comme dans tes notes, coller un mois entier, lignes non comprises gardées", 1],
       ["s4-6", "Corriger une ligne", "changer le groupe : le dictionnaire apprend", 0.5],
-      ["s4-7", "Tests du parcours", "Playwright sur les échéances et la saisie d’un mois", 0.5]
+      ["s4-7", "Tests du parcours", "Playwright sur les échéances et la saisie d’un mois", 0.5],
+      ["s4-8", "Tableau de bord de l’accueil", "dépensé du mois face au prévu, rythme, projets en cours et terminés, retards, objectifs, à décider, 6 derniers mois", 1.5]
     ]},
     { id: "s5", num: "Sprint 5", titre: "Compte, synchronisation et import", but: "Retrouver ses notes sur l’iPhone et le PC, sans mot de passe.", livrable: "Connexion par code, synchro sans doublon, tes notes du prototype importées en local.", depend: "Sprint 4.", taches: [
       ["s5-1", "Connexion sans mot de passe", "lien et code dans le même e-mail, inscription fermée à ton adresse", 1.5],
@@ -883,7 +890,8 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
       ["s5-5", "Import depuis le prototype", "export JSON du prototype vers POST /import : 59 notes et budget 2026", 0.5],
       ["s5-6", "Export et effacement", "tout en JSON, effacement confirmé", 0.5],
       ["s5-7", "Documentation de l’API", "Scramble sur /docs/api, réservée à ta session", 0.5],
-      ["s5-8", "Tests", "Pest sur la connexion et la synchro, Playwright hors connexion puis en ligne", 0.5]
+      ["s5-8", "Tests", "Pest sur la connexion et la synchro, Playwright hors connexion puis en ligne", 0.5],
+      ["s5-9", "Archives 2022-2026", "notes d’origine en lecture seule, budgets 2022 à 2025, catégorie Archives, import des archives", 0.5]
     ]},
     { id: "s6", num: "Sprint 6", titre: "Sauvegardes et rappels", but: "Ne rien perdre, ne rien oublier.", livrable: "Une sauvegarde chiffrée chaque nuit sur le serveur et dans Google Drive, une chaque soir dans iCloud Drive, et les rappels d’échéance.", depend: "Sprint 5.", taches: [
       ["s6-1", "Sauvegarde de nuit", "export JSON chiffré, 30 copies, e-mail si elle échoue", 0.5],
