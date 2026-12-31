@@ -20,3 +20,6 @@ export * from './montants/format.ts'
 export * from './classement/cle.ts'
 export { MOTS_CLES, type RegleMotsCles } from './classement/mots-cles.ts'
 export * from './classement/classer.ts'
+
+// Totaux et budget
+export * from './budget/totaux.ts'
