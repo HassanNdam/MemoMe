@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { contenu, enregistre, noter } from './outils.ts'
+import type { Page } from '@playwright/test'
+import { contenu, enregistre, expect, noter, test } from './outils.ts'
 
 /** Une note neuve, avec son échéance posée dans l'éditeur. */
 async function noteDatee(page: Page, titre: string, echeance: string) {

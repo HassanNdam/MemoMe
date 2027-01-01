@@ -2,6 +2,7 @@ import { CATEGORIE_ARGENT } from '@memome/core'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { A } from '../appli/adresses.ts'
 import { categoriesVisibles, notesDe, useDonnees } from '../appli/donnees.ts'
+import { useCompte, useEtatSynchro } from '../appli/compte.ts'
 import { useEnLigne } from '../appli/en-ligne.ts'
 import { FournisseurModaleCategorie } from '../ecrans/categories/ModaleCategorie.tsx'
 import { useModaleCategorie } from '../ecrans/categories/modale-categorie.ts'
@@ -10,6 +11,7 @@ import { Icone, type NomIcone } from '../ui/Icone.tsx'
 import { Logo } from '../ui/Logo.tsx'
 import { Pastille } from '../ui/Reperes.tsx'
 import { cx } from '../ui/cx.ts'
+import { EtatCourt } from './EtatSynchro.tsx'
 import { LienEvitement } from './LienEvitement.tsx'
 
 interface Entree {
@@ -117,7 +119,8 @@ function MenuLateral() {
           Nouvelle catégorie
         </button>
       </nav>
-      <nav aria-label="Réglages" className="mt-auto grid pt-4">
+      <nav aria-label="Réglages" className="mt-auto grid gap-2 pt-4">
+        <EtatCourt className="px-3" />
         <NavLink
           to={A.reglages}
           className={({ isActive }) =>
@@ -137,6 +140,7 @@ function BarreHaut() {
     <header className="sticky top-0 z-20 flex items-center gap-1 bg-fond pt-[max(10px,env(safe-area-inset-top))] pr-2.5 pb-1.5 pl-[18px] ordi:hidden">
       <LogoAccueil />
       <span className="flex-1" />
+      <EtatCourt className="px-1.5 max-[359px]:hidden" />
       <LienRond to={A.objectifs} icone="cible" etiquette="Objectifs" />
       <LienRond to={A.reglages} icone="reglages" etiquette="Réglages" />
     </header>
@@ -178,6 +182,8 @@ function Onglets() {
 /** Bandeau discret quand le réseau manque : l'appli continue, rien ne se perd. */
 export function BandeauHorsConnexion() {
   const enLigne = useEnLigne()
+  const { session } = useCompte()
+  const { enAttente } = useEtatSynchro()
   if (enLigne) return null
   return (
     <p
@@ -185,7 +191,9 @@ export function BandeauHorsConnexion() {
       className="flex items-center gap-2 rounded-moyen bg-surface-2 px-3.5 py-2.5 text-[15px] text-gris ring-1 ring-ligne ring-inset"
     >
       <Icone nom="horsLigne" className="size-[18px]" />
-      Hors connexion. Tout reste sur cet appareil.
+      {session && enAttente
+        ? `Hors connexion. ${enAttente === 1 ? '1 changement partira' : `${enAttente} changements partiront`} au retour du réseau.`
+        : 'Hors connexion. Tout reste sur cet appareil.'}
     </p>
   )
 }

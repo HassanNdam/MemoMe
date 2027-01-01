@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { contenu } from './outils.ts'
+import type { Page } from '@playwright/test'
+import { contenu, expect, test } from './outils.ts'
 
 // Chaque test a son propre navigateur, donc sa propre base IndexedDB, vide au départ.
 

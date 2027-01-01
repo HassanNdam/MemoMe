@@ -20,6 +20,13 @@ export const A = {
   corbeille: '/corbeille',
   importer: (type: 'notes' | 'archives' = 'notes') =>
     type === 'archives' ? '/importer?type=archives' : '/importer',
-  connexion: '/connexion',
+  /** La connexion, puis retour à l'écran demandé. */
+  connexion: (retour?: string) =>
+    retour && retour !== '/' ? `/connexion?retour=${encodeURIComponent(retour)}` : '/connexion',
   charte: '/charte',
 } as const
+
+/** Une adresse de retour sûre : un écran de l'appli, jamais un autre site (« //exemple.fr »). */
+export function retourSur(retour: string | null): string {
+  return retour && retour.startsWith('/') && !retour.startsWith('//') ? retour : A.accueil
+}

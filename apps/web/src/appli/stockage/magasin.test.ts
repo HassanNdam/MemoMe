@@ -6,6 +6,7 @@ import {
   creerCategorie,
   creerLigne,
   creerNote,
+  lireExportPrototype,
   type LigneBudget,
   type Moment,
 } from '@memome/core'
@@ -421,5 +422,44 @@ describe('budgets', () => {
     expect(t.ecritures).toHaveLength(3)
     const b = m.lire()?.budgets.find((x) => x.annee === 2027)
     expect(b).toMatchObject({ cibles: [74_300, 0, 0, 0, 0], epargne: 80_000 })
+  })
+})
+
+describe('importer depuis le prototype', () => {
+  const exportPrototype = {
+    exporte: '2027-01-02T18:00:00.000Z',
+    notes: [
+      { id: 'garage', titre: 'Garage (version du prototype)', cat: 'famille', maj: '2026-12-31' },
+      { id: 'jardin', titre: 'Tailler la haie', cat: 'jardin', maj: '2027-01-02' },
+      {
+        id: 'budget-2027',
+        type: 'budget',
+        annee: 2027,
+        cibles: [700, 250, 180, 500, 150],
+        epargne: 800,
+      },
+    ],
+    mois: { '2027-01': [{ id: 'l1', l: 'Courses', v: '45', e: 45, k: 'd', g: 1 }] },
+  }
+
+  it('écrit le neuf et le plus récent, garde ce que MemoMe a de plus récent, et prévient', async () => {
+    const { t, m } = nouveau()
+    const ecrites: number[] = []
+    m.ecouterEcritures(() => ecrites.push(1))
+    const lecture = lireExportPrototype(exportPrototype, m.lire()!, QUAND)
+
+    const fait = await m.importer(lecture)
+
+    // « garage » existe depuis le 1er janvier, plus récent que la version du prototype ; la
+    // catégorie « famille », elle, est reprise de la sauvegarde, plus récente.
+    expect(fait).toEqual({ notes: 1, categories: 2, budgets: 1, lignes: 1 })
+    expect(t.ecritures).toHaveLength(1)
+    expect(m.lire()?.notes.find((n) => n.id === 'garage')?.titre).toBe('Garage')
+    expect(m.lire()?.notes.find((n) => n.id === 'jardin')?.categorieId).toBe('jardin')
+    expect(ecrites).toHaveLength(1)
+
+    // Rejouer l'import : rien de neuf.
+    const encore = await m.importer(lireExportPrototype(exportPrototype, m.lire()!, QUAND))
+    expect(encore).toEqual({ notes: 0, categories: 0, budgets: 0, lignes: 0 })
   })
 })
