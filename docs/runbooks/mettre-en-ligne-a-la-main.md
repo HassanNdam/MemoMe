@@ -208,11 +208,11 @@ gunzip < ~/memome-sauvegardes/base-AAAAMMJJ-HHMM-avant-vX.Y.Z.sql.gz | mysql -h 
 
 ## En cas de souci
 
-| Ce qu'on voit                                     | Où regarder                                                                                           |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Erreur 500                                        | `tail -50 ~/memome/apps/api/storage/logs/laravel-$(date +%F).log`, puis `$PHP artisan optimize:clear` |
-| Aucun e-mail de connexion                          | `MEMOME_EMAIL` (l'adresse qui reçoit le code) et `MAIL_*` du `.env`, puis `$PHP artisan config:clear` et `$PHP artisan optimize` ; le journal `storage/logs/` le signale si `MEMOME_EMAIL` est vide |
-| `/health` répond `"database":"erreur"` (code 503) | les valeurs `DB_*` du `.env`, puis `$PHP artisan config:clear` et `$PHP artisan optimize`             |
-| 404 sur l'adresse de l'appli                      | `public/app.html` manque : le paquet est incomplet, le refaire                                        |
-| 403 sur tout le site                              | la racine du sous-domaine doit être `memome/apps/api/public`, pas `memome/` ni `memome/apps/api`      |
-| Ancienne version affichée après la mise en ligne  | le service worker se met à jour au chargement suivant : fermer l'appli et la rouvrir                  |
+| Ce qu'on voit                                     | Où regarder                                                                                                                                                                                         |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Erreur 500                                        | `tail -50 ~/memome/apps/api/storage/logs/laravel-$(date +%F).log`, puis `$PHP artisan optimize:clear`                                                                                               |
+| Aucun e-mail de connexion                         | `MEMOME_EMAIL` (l'adresse qui reçoit le code) et `MAIL_*` du `.env`, puis `$PHP artisan config:clear` et `$PHP artisan optimize` ; le journal `storage/logs/` le signale si `MEMOME_EMAIL` est vide |
+| `/health` répond `"database":"erreur"` (code 503) | les valeurs `DB_*` du `.env`, puis `$PHP artisan config:clear` et `$PHP artisan optimize`                                                                                                           |
+| 404 sur l'adresse de l'appli                      | `public/app.html` manque : le paquet est incomplet, le refaire                                                                                                                                      |
+| 403 sur tout le site                              | la racine du sous-domaine doit être `memome/apps/api/public`, pas `memome/` ni `memome/apps/api`                                                                                                    |
+| Ancienne version affichée après la mise en ligne  | le service worker se met à jour au chargement suivant : fermer l'appli et la rouvrir                                                                                                                |
