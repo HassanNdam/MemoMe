@@ -21,6 +21,7 @@ import { Carte, Groupe, Nombre, Rang, Section, TitreEcran, Vide } from '../../ui
 import { cx } from '../../ui/cx.ts'
 import { useToast } from '../../ui/toast.ts'
 import { useModaleCategorie } from '../categories/modale-categorie.ts'
+import { LigneSynchro } from '../../mise-en-page/EtatSynchro.tsx'
 import { RangNote } from '../notes/RangNote.tsx'
 
 function Indicateurs({ t }: { t: TableauDeBord }) {
@@ -478,6 +479,7 @@ export function Accueil() {
           )}
         </Section>
       </div>
+      <LigneSynchro />
     </>
   )
 }

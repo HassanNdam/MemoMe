@@ -1,6 +1,5 @@
 import { GROUPES_DEPENSES } from './constantes.ts'
 import type { Moment } from './dates.ts'
-import { nouvelIdentifiant } from './identifiants.ts'
 import type { Budget, Centimes } from './types.ts'
 
 export interface NouveauBudget {
@@ -25,9 +24,15 @@ function verifierCibles(cibles: readonly Centimes[]): Centimes[] {
   return cibles.map(verifierMontant)
 }
 
+/**
+ * L'identifiant du budget d'une année : le même sur tous les appareils. Deux appareils qui
+ * créent le budget 2027 sans réseau écrivent donc le même budget, sans doublon (ADR-0005).
+ */
+export const idDuBudget = (annee: number): string => `budget-${annee}`
+
 export function creerBudget(champs: NouveauBudget, quand: Moment): Budget {
   return {
-    id: champs.id ?? nouvelIdentifiant(),
+    id: champs.id ?? idDuBudget(champs.annee),
     annee: champs.annee,
     titre: champs.titre ?? `Budget ${champs.annee}`,
     cibles: verifierCibles(champs.cibles ?? GROUPES_DEPENSES.map(() => 0)),

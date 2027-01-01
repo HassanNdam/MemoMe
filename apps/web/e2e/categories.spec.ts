@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-import { accueil, contenu, creerCategorie, noter } from './outils.ts'
+import { accueil, contenu, creerCategorie, expect, noter, test } from './outils.ts'
 
 test('créer une catégorie, refuser un nom déjà pris', async ({ page }) => {
   await creerCategorie(page, 'Santé', 'Liste')

@@ -3,7 +3,8 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
-// En développement, Vite (http://localhost:5173) passe les appels /api à Laravel servi par Laragon.
+// En développement, Vite (http://localhost:5173) passe les appels /api (et la documentation
+// /docs) à Laravel servi par Laragon.
 const API_LOCALE = process.env.MEMOME_API ?? 'http://memome.localhost'
 
 export default defineConfig({
@@ -49,6 +50,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': { target: API_LOCALE, changeOrigin: true },
+      '/docs': { target: API_LOCALE, changeOrigin: true },
     },
   },
   test: {

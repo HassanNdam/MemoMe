@@ -21,12 +21,14 @@ import {
   momentDe,
   nomDejaPris,
   placerCategorie,
+  plusRecents,
   restaurer,
   retenir,
   supprimerCategorie,
   type Budget,
   type Categorie,
   type Centimes,
+  type LectureExport,
   type ChangementsLigne,
   type CleMois,
   type LigneBudget,
@@ -93,6 +95,7 @@ export class Magasin {
   /** Une lecture impossible (navigation privée, stockage bloqué) : l'appli ne peut pas s'ouvrir. */
   private erreurLecture: unknown = null
   private readonly ecouteursErreur = new Set<(e: unknown) => void>()
+  private readonly ecouteursEcriture = new Set<() => void>()
 
   constructor(depot: Depot, horloge: Horloge = momentDe) {
     this.depot = depot
@@ -130,6 +133,12 @@ export class Magasin {
   /** L'erreur qui empêche de lire la base, ou null. */
   lireErreur = (): unknown => this.erreurLecture
 
+  /** Prévient après chaque écriture réussie : la synchronisation s'y branche. */
+  ecouterEcritures = (rappel: () => void): (() => void) => {
+    this.ecouteursEcriture.add(rappel)
+    return () => this.ecouteursEcriture.delete(rappel)
+  }
+
   /** Prévient quand une écriture échoue ; l'appli le dit par un message. */
   ecouterErreursEcriture = (rappel: (e: unknown) => void): (() => void) => {
     this.ecouteursErreur.add(rappel)
@@ -158,6 +167,7 @@ export class Magasin {
     this.enAttente++
     try {
       await this.depot.ecrire(e)
+      for (const rappel of this.ecouteursEcriture) rappel()
     } catch (erreur) {
       for (const rappel of this.ecouteursErreur) rappel(erreur)
     } finally {
@@ -446,6 +456,31 @@ export class Magasin {
     return b
   }
 
+  /* ---------- Import depuis le prototype ---------- */
+
+  /**
+   * Enregistre ce que la lecture d'une sauvegarde du prototype a donné (lireExportPrototype).
+   * Seuls partent les éléments neufs ou plus récents que ceux de l'appareil : rejouer l'import
+   * ne double rien, et n'écrase pas ce qui a été changé depuis dans MemoMe.
+   */
+  importer = async (lecture: LectureExport): Promise<ResultatImport> => {
+    const d = this.exiger()
+    const { listes } = lecture
+    const e = {
+      categories: plusRecents(d.categories, listes.categories),
+      notes: plusRecents(d.notes, listes.notes),
+      budgets: plusRecents(d.budgets, listes.budgets),
+      lignes: plusRecents(d.lignes, listes.lignes),
+    }
+    await this.ecrire(e)
+    return {
+      notes: e.notes.length,
+      categories: e.categories.length,
+      budgets: e.budgets.length,
+      lignes: e.lignes.length,
+    }
+  }
+
   /** Change ce qui est prévu chaque mois pour un groupe de dépenses ou pour l'épargne. */
   changerPrevu = (annee: number, poste: Poste, montant: Centimes): void => {
     const b = this.budget(annee)
@@ -459,6 +494,16 @@ export class Magasin {
         : changerCible(b, poste, montant, quand)
     void this.ecrire({ budgets: [change] })
   }
+}
+
+/* ---------- Import ---------- */
+
+/** Ce qu'un import a vraiment écrit : le neuf et le plus récent, pas ce que MemoMe a déjà. */
+export interface ResultatImport {
+  notes: number
+  categories: number
+  budgets: number
+  lignes: number
 }
 
 /* ---------- Règles partagées par les actions sur l’argent ---------- */
@@ -500,4 +545,5 @@ export type Actions = Pick<
   | 'restaurerLignes'
   | 'creerBudget'
   | 'changerPrevu'
+  | 'importer'
 >

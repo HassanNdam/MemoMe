@@ -1,6 +1,7 @@
 import { jourDe, type Jour } from '@memome/core'
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useToast } from '../ui/toast.ts'
+import { ContexteCompte, type Compte } from './compte.ts'
 import { donneesDemo } from './demo.ts'
 import {
   ContexteActions,
@@ -12,6 +13,9 @@ import {
 import { depotMemoire, type Depot } from './stockage/depot.ts'
 import { demanderStockageDurable, depotDexie } from './stockage/depot-dexie.ts'
 import { Magasin, type Horloge } from './stockage/magasin.ts'
+import { creerApi, type Api } from './synchro/api.ts'
+import { creerMagasinSession, type MagasinSession, type Session } from './synchro/session.ts'
+import { Synchro } from './synchro/synchro.ts'
 
 /** Le jour de l'appareil, relu quand on revient sur l'appli (elle peut rester ouverte la nuit). */
 function useAujourdhui(fixe?: Jour): Jour {
@@ -29,9 +33,48 @@ function useAujourdhui(fixe?: Jour): Jour {
   return fixe ?? jour
 }
 
+interface Installation {
+  magasin: Magasin
+  sessions: MagasinSession
+  api: Api
+  synchro: Synchro | null
+  demo: boolean
+  /** Les vraies données de l'appareil (IndexedDB) : connexion demandée, synchronisation. */
+  reelle: boolean
+}
+
+/** Les données, la session et la synchronisation, montées une fois pour toute l'appli. */
+function installer(
+  initiales: Donnees | undefined,
+  depot: Depot | undefined,
+  aujourdhui: Jour | undefined,
+  horloge: Horloge | undefined,
+): Installation {
+  const sessions = creerMagasinSession()
+  // Un jeton refusé (appareil déconnecté à distance, jeton expiré) ferme la session : l'appli se verrouille.
+  const api = creerApi({
+    jeton: () => sessions.lire()?.jeton ?? null,
+    surRefus: () => sessions.ecrire(null),
+  })
+  const sansSynchro = { sessions, api, synchro: null, reelle: false }
+  if (initiales || depot) {
+    const source = depot ?? depotMemoire(initiales!)
+    return { ...sansSynchro, magasin: new Magasin(source, horloge), demo: false }
+  }
+  const demo = demoDemandee()
+  if (demo) {
+    const source = depotMemoire(donneesDemo(aujourdhui ?? jourDe(new Date())))
+    return { ...sansSynchro, magasin: new Magasin(source, horloge), demo }
+  }
+  const source = depotDexie()
+  const synchro = new Synchro(source, api, { connecte: () => sessions.lire() !== null })
+  return { magasin: new Magasin(source, horloge), sessions, api, synchro, demo, reelle: true }
+}
+
 /**
- * Donne les données et les actions à tout l'arbre. Elles sont lues dans IndexedDB ;
- * avec ?demo, ce sont les données d'exemple, en mémoire seulement.
+ * Donne les données, les actions et le compte à tout l'arbre. Les données sont lues dans
+ * IndexedDB et synchronisées avec le serveur une fois l'appareil connecté ; avec ?demo, ce sont
+ * les données d'exemple, en mémoire seulement.
  */
 export function FournisseurDonnees({
   children,
@@ -50,15 +93,9 @@ export function FournisseurDonnees({
   horloge?: Horloge
 }) {
   const toast = useToast()
-  const [{ magasin, demo, reelle }] = useState(() => {
-    if (initiales) {
-      return { magasin: new Magasin(depotMemoire(initiales), horloge), demo: false, reelle: false }
-    }
-    if (depot) return { magasin: new Magasin(depot, horloge), demo: false, reelle: false }
-    const demo = demoDemandee()
-    const source = demo ? depotMemoire(donneesDemo(aujourdhui ?? jourDe(new Date()))) : depotDexie()
-    return { magasin: new Magasin(source, horloge), demo, reelle: !demo }
-  })
+  const [{ magasin, sessions, api, synchro, demo, reelle }] = useState(() =>
+    installer(initiales, depot, aujourdhui, horloge),
+  )
 
   useEffect(() => magasin.demarrer(), [magasin])
   useEffect(() => {
@@ -70,6 +107,41 @@ export function FournisseurDonnees({
         toast('Pas pu enregistrer sur cet appareil. Garde l’onglet ouvert et réessaie.'),
       ),
     [magasin, toast],
+  )
+  useEffect(() => {
+    if (!synchro) return
+    const arreter = synchro.demarrer()
+    const ecrit = magasin.ecouterEcritures(() => synchro.planifier())
+    // Une connexion, ici ou dans un autre onglet : l'échange part tout de suite.
+    const connexion = sessions.abonner(() => void synchro.lancer())
+    return () => {
+      arreter()
+      ecrit()
+      connexion()
+    }
+  }, [synchro, magasin, sessions])
+
+  const session = useSyncExternalStore(sessions.abonner, sessions.lire, () => null)
+  const compte = useMemo<Compte>(
+    () => ({
+      session,
+      verrouillee: reelle && !session,
+      api,
+      synchro,
+      connecter: (s: Session) => sessions.ecrire(s),
+      async deconnecter() {
+        try {
+          // Ce qui attend part d'abord, s'il y a du réseau ; sinon il partira à la reconnexion.
+          await synchro?.lancer()
+          await api.appeler('POST', '/auth/logout')
+        } catch {
+          // Hors connexion ou session déjà fermée : l'appareil se verrouille quand même.
+        }
+        sessions.ecrire(null)
+        await synchro?.compter()
+      },
+    }),
+    [session, reelle, api, synchro, sessions],
   )
 
   const donnees = useSyncExternalStore(magasin.abonner, magasin.lire)
@@ -84,9 +156,11 @@ export function FournisseurDonnees({
   // Le temps de lire IndexedDB (quelques millisecondes) : rien, plutôt qu'un écran vide qui saute.
   if (!etat) return null
   return (
-    <ContexteActions value={magasin}>
-      <ContexteDonnees value={etat}>{children}</ContexteDonnees>
-    </ContexteActions>
+    <ContexteCompte value={compte}>
+      <ContexteActions value={magasin}>
+        <ContexteDonnees value={etat}>{children}</ContexteDonnees>
+      </ContexteActions>
+    </ContexteCompte>
   )
 }
 

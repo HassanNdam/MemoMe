@@ -40,9 +40,16 @@ export function creerCategorie(champs: NouvelleCategorie, quand: Moment): Catego
   }
 }
 
+/**
+ * L'instant des catégories fixes : le même sur tous les appareils, et plus ancien que tout.
+ * Un appareil neuf qui les crée n'écrase donc jamais, à la synchronisation, un changement
+ * fait ailleurs (leur place dans le menu, par exemple).
+ */
+export const ORIGINE_FIXES: Moment = { instant: '2000-01-01T00:00:00.000Z', jour: '2000-01-01' }
+
 /** Les catégories fixes (Notes rapides, Argent, Archives), à créer si elles manquent. */
-export function categoriesFixes(quand: Moment): Categorie[] {
-  return CATEGORIES_FIXES.map((c, i) => creerCategorie({ ...c, ordre: 1000 + i }, quand))
+export function categoriesFixes(): Categorie[] {
+  return CATEGORIES_FIXES.map((c, i) => creerCategorie({ ...c, ordre: 1000 + i }, ORIGINE_FIXES))
 }
 
 export function renommerCategorie(categorie: Categorie, nom: string, quand: Moment): Categorie {

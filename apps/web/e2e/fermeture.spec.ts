@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-import { contenu, creerCategorie, noter } from './outils.ts'
+import { contenu, creerCategorie, expect, noter, test } from './outils.ts'
 
 // Une écriture encore en file quand la page se recharge ou se ferme ne doit pas se perdre :
 // le journal des écritures la remet dans la base au démarrage suivant.

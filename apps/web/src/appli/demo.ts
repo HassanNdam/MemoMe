@@ -341,7 +341,7 @@ export function donneesDemo(aujourdhui: Jour, maintenant = new Date()): Donnees 
     ...CATEGORIES.map(([id, nom, couleur, vue], i) =>
       creerCategorie({ id, nom, couleur, vue, ordre: i + 1 }, quand),
     ),
-    ...categoriesFixes(quand),
+    ...categoriesFixes(),
   ]
   // Notes rapides en tête, comme dans le prototype.
   const notesRapides = categories.find((c) => c.id === 'notes')

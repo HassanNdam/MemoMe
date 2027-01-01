@@ -33,3 +33,7 @@ export * from './echeances/echeances.ts'
 
 // Synchronisation
 export * from './synchro/fusion.ts'
+
+// Échange : sauvegardes et import depuis le prototype
+export * from './echange/sauvegarde.ts'
+export * from './echange/prototype.ts'

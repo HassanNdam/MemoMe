@@ -55,6 +55,6 @@ export const dateLongue = (jour: string) =>
     timeZone: 'UTC',
   }).format(new Date(`${jour}T12:00:00Z`))
 
-/** « 1 jour », « 3 jours » */
+/** « 1 jour », « 3 jours », « 1 654 lignes » (chiffres groupés à la française) */
 export const pluriel = (n: number, un: string, plusieurs: string) =>
-  `${n} ${n > 1 ? plusieurs : un}`
+  `${n.toLocaleString('fr-FR')} ${n > 1 ? plusieurs : un}`

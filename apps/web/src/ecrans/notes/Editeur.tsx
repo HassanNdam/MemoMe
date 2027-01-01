@@ -11,6 +11,7 @@ import {
   type Statut,
 } from '@memome/core'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCompte, useEtatSynchro } from '../../appli/compte.ts'
 import { categorieDe, categoriesVisibles, useActions, useDonnees } from '../../appli/donnees.ts'
 import { BoutonRond } from '../../ui/Bouton.tsx'
 import { Champ, ChampListe, Segment, ZoneTexte } from '../../ui/Champs.tsx'
@@ -88,6 +89,8 @@ function useNoteEnregistree(initiale: Note) {
  */
 export function Editeur({ note: initiale, panneau = false }: { note: Note; panneau?: boolean }) {
   const d = useDonnees()
+  const { session } = useCompte()
+  const synchro = useEtatSynchro()
   const jeter = useJeterNote()
   const { note, enCours, taper, choisir, choisirStatut } = useNoteEnregistree(initiale)
   const [nouvelleCase, setNouvelleCase] = useState('')
@@ -164,7 +167,13 @@ export function Editeur({ note: initiale, panneau = false }: { note: Note; panne
         <span className="flex-1" />
         {!estVide(note) && (
           <span className="px-1 text-mini whitespace-nowrap" data-enregistrement>
-            {enCours ? 'Enregistrement…' : d.demo ? 'Exemple, non enregistré' : 'Enregistré'}
+            {enCours
+              ? 'Enregistrement…'
+              : d.demo
+                ? 'Exemple, non enregistré'
+                : session && synchro.phase !== 'a-jour'
+                  ? 'Enregistré sur cet appareil'
+                  : 'Enregistré'}
           </span>
         )}
         {panneau && (

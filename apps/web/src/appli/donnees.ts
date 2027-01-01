@@ -1,7 +1,6 @@
 import {
   categoriesFixes,
   dansLOrdre,
-  momentDe,
   type Categorie,
   type CleMois,
   type Jour,
@@ -22,7 +21,7 @@ export interface EtatDonnees extends Donnees {
 }
 
 export const donneesVides = (): Donnees => ({
-  categories: categoriesFixes(momentDe()),
+  categories: categoriesFixes(),
   notes: [],
   budgets: [],
   lignes: [],

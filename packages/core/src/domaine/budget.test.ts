@@ -8,6 +8,8 @@ describe('budget', () => {
   it('crée un budget vide pour une année', () => {
     const b = creerBudget({ annee: 2027 }, quand)
     expect(b).toMatchObject({
+      // Le même identifiant sur tous les appareils : pas deux budgets 2027 après la synchro.
+      id: 'budget-2027',
       titre: 'Budget 2027',
       cibles: [0, 0, 0, 0, 0],
       epargne: 0,

@@ -1,6 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { contenu, expect, noter, sansDefautAxe, test } from './outils.ts'
 import { moisDuNavigateur } from './fuseau.ts'
-import { contenu, noter, sansDefautAxe } from './outils.ts'
 
 // Les écrans remplis avec les données d'exemple (?demo), en clair puis en sombre.
 const { annee, mois } = moisDuNavigateur()
@@ -20,8 +19,8 @@ const ECRANS = [
   '/reglages',
   '/corbeille',
   '/importer',
-  '/connexion',
 ]
+// La connexion (deux étapes) est vérifiée dans compte.spec.ts, appareil non connecté.
 
 for (const theme of ['light', 'dark'] as const) {
   test.describe(`thème ${theme === 'light' ? 'clair' : 'sombre'}`, () => {

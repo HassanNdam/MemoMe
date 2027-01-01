@@ -1,7 +1,12 @@
 <?php
 
+use App\Http\Controllers\DocumentationController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+// La documentation de l'API (Scramble, /docs/api) s'ouvre par une adresse signée que donne
+// POST /api/v1/auth/docs : elle reste ainsi réservée à ta session.
+Route::get('/docs/ouvrir', DocumentationController::class)->middleware('signed')->name('docs.ouvrir');
 
 // Toute adresse qui n'est ni un fichier de public/ ni une route de l'API sert l'appli web compilée.
 // index.html est renommé app.html : Apache ne le sert donc jamais seul, et la page de maintenance

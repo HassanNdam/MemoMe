@@ -20,11 +20,13 @@ export function Champ({
   compact = false,
   erreur,
   className,
+  ref,
   ...reste
 }: {
   libelle: string
   compact?: boolean
   erreur?: string | null
+  ref?: Ref<HTMLInputElement>
 } & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId()
   return (
@@ -33,6 +35,7 @@ export function Champ({
         {libelle}
       </label>
       <input
+        ref={ref}
         id={id}
         aria-invalid={erreur ? true : undefined}
         aria-describedby={erreur ? `${id}-erreur` : undefined}

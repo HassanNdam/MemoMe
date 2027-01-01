@@ -1,5 +1,92 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, type Page } from '@playwright/test'
+import {
+  test as base,
+  expect,
+  type Browser,
+  type BrowserContext,
+  type Page,
+} from '@playwright/test'
+import { FUSEAU } from './fuseau.ts'
+import { ServeurFactice } from './serveur-factice.ts'
+
+export { expect }
+
+/**
+ * Chaque parcours tourne contre un serveur MemoMe factice (serveur-factice.ts), branché sur
+ * /api/v1 : l'appli compilée est verrouillée tant que l'appareil n'est pas connecté, et
+ * synchronise tout ce qu'on y écrit. Par défaut, l'appareil est déjà connecté.
+ */
+export const test = base.extend<{ connecte: boolean; serveur: ServeurFactice }>({
+  connecte: [true, { option: true }],
+  serveur: [
+    async ({ context, connecte }, use) => {
+      const serveur = new ServeurFactice()
+      await brancher(context, serveur, connecte)
+      await use(serveur)
+    },
+    { auto: true },
+  ],
+})
+
+/**
+ * Branche un contexte de navigateur (un appareil) sur le serveur factice. Connecté, l'appareil
+ * reçoit une session dès son premier chargement, une seule fois : une déconnexion tient.
+ */
+export async function brancher(context: BrowserContext, serveur: ServeurFactice, connecte = true) {
+  await context.route('**/api/v1/**', async (route) => {
+    if (serveur.horsLigne) return route.abort('internetdisconnected')
+    const requete = route.request()
+    const brut = requete.postData()
+    const jeton = requete.headers().authorization?.replace('Bearer ', '') ?? null
+    const r = serveur.traiter(
+      requete.method(),
+      requete.url(),
+      brut ? JSON.parse(brut) : undefined,
+      jeton,
+    )
+    await route.fulfill({
+      status: r.statut,
+      contentType: 'application/json',
+      body: r.corps === null ? '' : JSON.stringify(r.corps),
+    })
+  })
+  if (!connecte) return
+  const { jeton, id } = serveur.connecter('Navigateur de test')
+  const session = JSON.stringify({
+    jeton,
+    email: serveur.email,
+    appareilId: id,
+    appareil: 'Navigateur de test',
+  })
+  await context.addInitScript((s) => {
+    if (sessionStorage.getItem('memome-test-session')) return
+    sessionStorage.setItem('memome-test-session', '1')
+    localStorage.setItem('memome-session', s)
+  }, session)
+}
+
+/** Un deuxième appareil (l'iPhone), branché sur le même serveur et déjà connecté. */
+export async function autreAppareil(
+  browser: Browser,
+  serveur: ServeurFactice,
+  baseURL: string | undefined,
+): Promise<{ contexte: BrowserContext; page: Page }> {
+  const contexte = await browser.newContext({
+    baseURL,
+    locale: 'fr-FR',
+    timezoneId: FUSEAU,
+    serviceWorkers: 'block',
+  })
+  await brancher(contexte, serveur)
+  return { contexte, page: await contexte.newPage() }
+}
+
+/** Attend que tout soit parti au serveur : l'état court de la coquille dit « Enregistré ». */
+export async function synchronise(page: Page) {
+  await expect(
+    page.getByTitle('Enregistré dans ton compte, sur tous tes appareils').first(),
+  ).toBeAttached({ timeout: 10_000 })
+}
 
 /** Les règles WCAG 2.2 niveau AA, celles du cadrage. */
 const NORMES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']

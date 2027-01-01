@@ -27,8 +27,11 @@ describe('catégories', () => {
   })
 
   it('fournit les trois catégories fixes', () => {
-    const fixes = categoriesFixes(quand)
+    const fixes = categoriesFixes()
     expect(fixes.map((c) => c.id)).toEqual(['notes', 'argent', 'archives'])
+    // Les mêmes partout, datées d'avant tout : un appareil neuf n'écrase rien à la synchro.
+    expect(categoriesFixes()).toEqual(fixes)
+    expect(fixes.every((c) => c.modifieLe === '2000-01-01T00:00:00.000Z')).toBe(true)
     expect(fixes.find((c) => c.id === 'argent')?.vue).toBe('argent')
     expect(estCategorieFixe('archives')).toBe(true)
     expect(estCategorieFixe('famille')).toBe(false)
@@ -59,7 +62,7 @@ describe('catégories', () => {
   })
 
   it('refuse de supprimer une catégorie fixe', () => {
-    const [notesRapides] = categoriesFixes(quand)
+    const [notesRapides] = categoriesFixes()
     expect(() => supprimerCategorie(notesRapides, [], apres)).toThrow(/catégories fixes/)
   })
 
@@ -73,7 +76,7 @@ describe('catégories', () => {
     })
     expect(() => modifierCategorie(c, { nom: ' ' }, apres)).toThrow(CategorieRefusee)
     expect(() => modifierCategorie(c, { vue: 'argent' }, apres)).toThrow(/réservé/)
-    const argent = categoriesFixes(quand)[1]
+    const argent = categoriesFixes()[1]
     expect(modifierCategorie(argent, { nom: 'Budget', vue: 'liste' }, apres)).toMatchObject({
       nom: 'Budget',
       vue: 'argent',
