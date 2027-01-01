@@ -213,7 +213,7 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 3h14l8 8v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#F2C230"/><path d="M20 3v6a2 2 0 0 0 2 2h6" fill="#D9A514"/><path d="M9 16h12M9 21h8" stroke="#1B1A17" stroke-width="2.4" stroke-linecap="round"/></svg>
       <span class="mot">MemoMe</span>
       <span class="sep" aria-hidden="true"></span>
-      <span class="meta">Cadrage technique de la version hébergée · version 0.7 · validé le 31 décembre 2026, complété le même jour : archives, étiquettes, tableau de bord, socle du sprint 0, procédure IONOS mise en attente, vraies dépenses testées en local seulement (sprint 1)</span>
+      <span class="meta">Cadrage technique de la version hébergée · version 0.8 · validé le 31 décembre 2026, complété le même jour : archives, étiquettes, tableau de bord, socle du sprint 0, procédure IONOS mise en attente, vraies dépenses testées en local seulement (sprint 1) ; routes de l’API précisées au sprint 5 (1er janvier 2027)</span>
     </div>
     <div style="display:grid;gap:16px">
       <h1>Une appli installable sur ton IONOS, puis sur l'App Store avec le même code</h1>
@@ -424,7 +424,7 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
         <div class="tableau" style="border:0">
           <table style="min-width:0">
             <tbody>
-              <tr><td class="m">users</td><td>e-mail, prénom, fuseau, réglages (thème)</td></tr>
+              <tr><td class="m">users</td><td>e-mail, prénom, fuseau, réglages (thème), révision (le curseur de la synchro), génération (change quand tout est effacé)</td></tr>
               <tr><td class="m">login_codes</td><td>lien et code hachés, valables 10 min, 5 essais</td></tr>
               <tr><td class="m">personal_access_tokens</td><td>un jeton par appareil connecté, valable un an, révocable</td></tr>
               <tr><td class="m">categories</td><td>nom, couleur, vue par défaut (liste ou tableau), ordre</td></tr>
@@ -445,10 +445,11 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
         <tbody>
           <tr><td class="m">POST /auth/code</td><td>envoie un e-mail avec un lien et un code à 6 chiffres, seulement à l'adresse autorisée (5 essais par 15 min)</td></tr>
           <tr><td class="m">POST /auth/verify</td><td>vérifie le lien ou le code, ouvre la session de l'appareil pour un an</td></tr>
-          <tr><td class="m">GET /me · GET /me/devices</td><td>profil et réglages ; appareils connectés, avec déconnexion à distance</td></tr>
-          <tr><td class="m">GET /sync?since=…</td><td>tout ce qui a changé depuis la dernière synchro : notes, catégories, budgets, lignes</td></tr>
-          <tr><td class="m">POST /sync</td><td>envoi des changements faits hors connexion ; le plus récent gagne, jamais de doublon</td></tr>
-          <tr><td class="m">GET /export · POST /import</td><td>tout en JSON, au format du prototype (sert aussi à la bascule depuis le prototype)</td></tr>
+          <tr><td class="m">GET /me · GET /me/devices · DELETE /me/devices/{id}</td><td>profil et réglages ; appareils connectés ; déconnexion à distance d’un appareil</td></tr>
+          <tr><td class="m">GET /sync?depuis=…</td><td>tout ce qui a changé après la dernière révision reçue (un numéro donné par le serveur, pas l’horloge de l’appareil), par pages de 1 000 : catégories, notes, budgets, lignes, mots appris</td></tr>
+          <tr><td class="m">POST /sync</td><td>envoi des changements faits hors connexion, par lots de 500 ; le plus récent gagne, le serveur à égalité, jamais de doublon</td></tr>
+          <tr><td class="m">GET /export · POST /import</td><td>tout en JSON au format des sauvegardes de MemoMe, corbeille comprise ; l’import fusionne sans doublon. La sauvegarde du prototype est lue par l’appli, puis part par la synchro (bascule)</td></tr>
+          <tr><td class="m">DELETE /donnees · POST /auth/logout · POST /auth/docs</td><td>tout effacer, sur chaque appareil (la génération change) ; fermer la session de cet appareil ; ouvrir la documentation pour deux heures</td></tr>
           <tr><td class="m">GET · POST /backups</td><td>liste des sauvegardes ; en lancer une ; restaurer</td></tr>
           <tr><td class="m">GET /export/ios?jeton=…</td><td>export à jeton dédié, lu chaque soir par le raccourci iPhone pour iCloud Drive</td></tr>
           <tr><td class="m">GET /health</td><td>état de l'API et de la base, avec la version (503 si la base ne répond pas) ; utilisé par la surveillance et vérifié après chaque mise en ligne</td></tr>
