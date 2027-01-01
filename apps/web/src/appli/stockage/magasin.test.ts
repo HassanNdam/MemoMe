@@ -23,7 +23,7 @@ function donnees(): Donnees {
     categories: [
       creerCategorie({ id: 'famille', nom: 'Famille', couleur: '#B0567A', ordre: 0 }, avant),
       creerCategorie({ id: 'tech', nom: 'Projets tech', couleur: '#2E8A8A', ordre: 1 }, avant),
-      ...categoriesFixes(avant),
+      ...categoriesFixes(),
     ],
     notes: [
       creerNote({ id: 'garage', categorieId: 'famille', titre: 'Garage' }, avant),

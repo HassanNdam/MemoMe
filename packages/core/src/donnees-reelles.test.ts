@@ -10,7 +10,9 @@ import {
   construireDictionnaire,
   type Dictionnaire,
 } from './classement/classer.ts'
+import { categoriesFixes } from './domaine/categories.ts'
 import { cleMois } from './domaine/dates.ts'
+import { lireExportPrototype } from './echange/prototype.ts'
 import type { Classement, Genre } from './domaine/types.ts'
 import { lireLigne, lireMontant } from './montants/lecture.ts'
 import { lireNoteDeDepenses, type Rubrique } from './montants/note-de-depenses.ts'
@@ -175,5 +177,54 @@ describe.skipIf(!jeu)('tes vraies données (jeu local, hors Git)', () => {
     // Mesuré le 31/12/2026 : 86,0 % (83,3 % avec les mots clés seuls). Le reste se corrige à la
     // main, et chaque correction est apprise.
     expect(bien / attendues.length).toBeGreaterThanOrEqual(0.85)
+  })
+})
+
+/** Début du chemin des sauvegardes du prototype (…/prototype-), fourni par vitest.config.ts. */
+declare const __EXPORTS_PROTOTYPE__: string
+
+async function chargerExport(nom: 'notes' | 'archives'): Promise<unknown> {
+  try {
+    const module = await import(/* @vite-ignore */ `${__EXPORTS_PROTOTYPE__}${nom}.json`)
+    return module.default as unknown
+  } catch {
+    return null
+  }
+}
+
+const exportNotes = await chargerExport('notes')
+const exportArchives = await chargerExport('archives')
+
+// L'import du sprint 5 (s5-5, s5-9) sur tes deux sauvegardes du prototype : notes et archives.
+describe.skipIf(!jeu || !exportNotes || !exportArchives)('l’import de tes sauvegardes', () => {
+  const quand = { instant: '2027-01-01T12:00:00.000Z', jour: '2027-01-01' }
+  const rien = { categories: categoriesFixes(), budgets: [], lignes: [] }
+  const notes = exportNotes ? lireExportPrototype(exportNotes, rien, quand) : null
+  const archives = exportArchives ? lireExportPrototype(exportArchives, rien, quand) : null
+
+  it('reprend tes 59 notes, tes budgets et tes archives, sans rien laisser de côté', () => {
+    expect(notes?.resume).toMatchObject({ notes: 59, archives: 0, budgets: 2, ignores: 0 })
+    expect(archives?.resume).toMatchObject({ notes: 0, archives: 7, budgets: 4, ignores: 0 })
+    expect(archives?.listes.budgets.every((b) => b.archive)).toBe(true)
+  })
+
+  it('redonne les totaux de l’Excel au centime, mois par mois, de 2022 à 2026', () => {
+    const lignes = [...(notes?.listes.lignes ?? []), ...(archives?.listes.lignes ?? [])]
+    expect(lignes).toHaveLength(jeu?.lignes.length ?? 0)
+    expect(new Set(lignes.map((l) => l.id)).size).toBe(lignes.length)
+    const ecarts: string[] = []
+    for (const attendu of jeu?.parMois ?? []) {
+      const t = totauxDeLAnnee(attendu.annee, lignes).mois[attendu.mois - 1]
+      const { annee, mois, ...reste } = attendu
+      const calcule = {
+        entrees: t.entrees,
+        parGroupe: t.parGroupe,
+        depenses: t.depenses,
+        epargne: t.epargne,
+        reste: t.reste,
+      }
+      if (JSON.stringify(calcule) !== JSON.stringify(reste)) ecarts.push(cleMois(annee, mois))
+    }
+    expect(ecarts).toEqual([])
   })
 })

@@ -69,7 +69,7 @@ export async function preparer(
       }
     }
     const presentes = new Set(await base.categories.toCollection().primaryKeys())
-    const manquantes = categoriesFixes(quand).filter((c) => !presentes.has(c.id))
+    const manquantes = categoriesFixes().filter((c) => !presentes.has(c.id))
     if (manquantes.length) await base.categories.bulkAdd(manquantes)
     for (const table of tables(base) as Table<Element, string>[]) {
       await table.filter((e) => estAPurger(e, quand.instant)).delete()

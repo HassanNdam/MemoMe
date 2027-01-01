@@ -102,3 +102,18 @@ export function purgerCorbeille<T extends Element>(
 ): T[] {
   return elements.filter((e) => !estAPurger(e, maintenant))
 }
+
+/**
+ * Ce qu'un import apporte de neuf : les éléments que l'appareil n'a pas, ou qu'il a en plus
+ * ancien. À égalité, l'appareil garde le sien : rejouer le même import ne change rien.
+ */
+export function plusRecents<T extends Element>(
+  existants: readonly T[],
+  importes: readonly T[],
+): T[] {
+  const parId = new Map(existants.map((e) => [e.id, e]))
+  return dedoublonner(importes).filter((x) => {
+    const deja = parId.get(x.id)
+    return !deja || enMs(x.modifieLe) > enMs(deja.modifieLe)
+  })
+}
