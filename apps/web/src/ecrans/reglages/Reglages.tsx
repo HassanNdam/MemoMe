@@ -6,7 +6,7 @@ import { useBientot } from '../../appli/bientot.ts'
 import { useCompte } from '../../appli/compte.ts'
 import { useDonnees, type Donnees } from '../../appli/donnees.ts'
 import { useEnLigne } from '../../appli/en-ligne.ts'
-import { dateLongue } from '../../appli/mois.ts'
+import { dateLongue, pluriel } from '../../appli/mois.ts'
 import { ErreurApi, HorsLigne } from '../../appli/synchro/api.ts'
 import { useTheme, type Theme } from '../../appli/theme.ts'
 import { LigneSynchro } from '../../mise-en-page/EtatSynchro.tsx'
@@ -279,7 +279,8 @@ export function Reglages() {
       <Section titre="Tes données">
         <Carte className="grid gap-3.5">
           <p className="text-base">
-            {notes} notes, {d.budgets.length} budgets, {d.lignes.length} lignes de budget.
+            {pluriel(notes, 'note', 'notes')}, {pluriel(d.budgets.length, 'budget', 'budgets')},{' '}
+            {pluriel(d.lignes.length, 'ligne', 'lignes')} de budget.
           </p>
           <div className="flex flex-wrap items-center gap-2.5">
             <Bouton

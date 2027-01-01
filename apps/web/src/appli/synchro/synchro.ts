@@ -6,12 +6,13 @@ import { ErreurApi, HorsLigne, type Api } from './api.ts'
  * Où en est la synchronisation, pour le dire à l'écran :
  *  - local : l'appareil n'est pas connecté, tout reste sur lui ;
  *  - a-jour : tout est sur le serveur ;
- *  - envoi : un échange est en cours ;
+ *  - envoi : des changements de l'appareil partent ;
+ *  - reception : première synchronisation, les notes arrivent du serveur ;
  *  - attente : des changements partiront dans un instant ;
  *  - hors-ligne : pas de réseau, ils partiront à son retour ;
  *  - erreur : le serveur refuse ou ne répond pas, nouvel essai dans une minute.
  */
-export type Phase = 'local' | 'a-jour' | 'envoi' | 'attente' | 'hors-ligne' | 'erreur'
+export type Phase = 'local' | 'a-jour' | 'envoi' | 'reception' | 'attente' | 'hors-ligne' | 'erreur'
 
 export interface EtatSynchro {
   phase: Phase
@@ -179,7 +180,13 @@ export class Synchro {
 
   private async cycle(): Promise<void> {
     if (!this.options.connecte() || !this.options.enLigne()) return this.compter()
-    this.publier({ phase: 'envoi' })
+    // Rien à envoyer : tout ce que l'appareil a est déjà sur le serveur, il ne fait que recevoir.
+    const enAttente = await this.depot.nombreAEnvoyer()
+    const { curseur } = await this.depot.lireRepere()
+    this.publier({
+      phase: enAttente ? 'envoi' : curseur === 0 ? 'reception' : 'a-jour',
+      enAttente,
+    })
     try {
       await verrouiller(async () => {
         const repere = await this.envoyer(await this.depot.lireRepere())

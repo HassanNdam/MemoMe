@@ -25,6 +25,8 @@ export function decrireSynchro(
         texte: 'Enregistré sur cet appareil, envoi en cours',
         court: 'Envoi…',
       }
+    case 'reception':
+      return { icone: 'nuage', texte: 'Réception de tes notes…', court: 'Réception…' }
     case 'hors-ligne':
       return e.enAttente
         ? {

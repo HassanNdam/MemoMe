@@ -164,17 +164,15 @@ export function Importer() {
     }
   }
 
+  // Une seule action en bas, pleine largeur sur téléphone ; changer de sauvegarde reste dans l'écran.
   const pied = lecture ? (
-    <>
-      <Bouton variante="secondaire" onClick={() => setLecture(null)}>
-        Changer de sauvegarde
-      </Bouton>
-      <Bouton disabled={occupe || d.demo} onClick={() => void lancer()}>
-        {occupe ? 'Import…' : c.bouton}
-      </Bouton>
-    </>
+    <Bouton key="importer" disabled={occupe || d.demo} onClick={() => void lancer()}>
+      {occupe ? 'Import…' : c.bouton}
+    </Bouton>
   ) : (
-    <Bouton onClick={() => fichier.current?.click()}>Choisir le fichier</Bouton>
+    <Bouton key="choisir" onClick={() => fichier.current?.click()}>
+      Choisir le fichier
+    </Bouton>
   )
 
   return (
@@ -188,6 +186,11 @@ export function Importer() {
         <>
           <p>Voici ce que la sauvegarde contient. Rien n’est doublé si tu relances l’import.</p>
           <Apercu lecture={lecture} />
+          <div>
+            <Bouton variante="texte" taille="petit" onClick={() => setLecture(null)}>
+              Choisir une autre sauvegarde
+            </Bouton>
+          </div>
           {d.demo && (
             <p className="text-base text-gris">
               Tu regardes les exemples : l’import se fait sur tes vraies données, sans « ?demo ».
