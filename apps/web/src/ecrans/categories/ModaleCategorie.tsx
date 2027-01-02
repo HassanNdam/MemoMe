@@ -67,7 +67,8 @@ export function FournisseurModaleCategorie({ children }: { children: ReactNode }
       fermer()
       if (!existe) {
         toast(`Catégorie « ${c.nom} » créée`)
-        naviguer(A.categorie(c.id))
+        // Depuis l'écran des catégories, on y reste : elle apparaît dans la liste.
+        if (pathname !== A.categories) naviguer(A.categorie(c.id))
       }
     } catch (e) {
       if (!(e instanceof CategorieRefusee)) throw e

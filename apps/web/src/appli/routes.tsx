@@ -4,6 +4,7 @@ import { Argent } from '../ecrans/argent/Argent.tsx'
 import { Budget } from '../ecrans/argent/Budget.tsx'
 import { Mois } from '../ecrans/argent/Mois.tsx'
 import { Categorie } from '../ecrans/categories/Categorie.tsx'
+import { Categories } from '../ecrans/categories/Categories.tsx'
 import { Chercher } from '../ecrans/chercher/Chercher.tsx'
 import { Connexion } from '../ecrans/connexion/Connexion.tsx'
 import { Corbeille } from '../ecrans/corbeille/Corbeille.tsx'
@@ -27,6 +28,7 @@ export const routes: RouteObject[] = [
         element: <Coquille />,
         children: [
           { index: true, element: <Accueil /> },
+          { path: 'categories', element: <Categories /> },
           { path: 'categories/:id', element: <Categorie /> },
           { path: 'echeances', element: <Echeances /> },
           { path: 'objectifs', element: <Objectifs /> },

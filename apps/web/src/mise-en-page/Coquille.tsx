@@ -83,12 +83,21 @@ function MenuLateral() {
         ))}
       </nav>
       <nav aria-labelledby="titre-categories" className="mt-[18px] grid gap-0.5">
-        <h2
-          id="titre-categories"
-          className="px-3 pb-2 font-sans text-[13px] leading-none font-semibold tracking-normal text-gris"
-        >
-          Catégories
-        </h2>
+        <div className="flex items-center justify-between px-3 pb-1">
+          <h2
+            id="titre-categories"
+            className="font-sans text-[13px] leading-none font-semibold tracking-normal text-gris"
+          >
+            Catégories
+          </h2>
+          <NavLink
+            to={A.categories}
+            aria-label="Modifier les catégories"
+            className="zone-tactile rounded-md px-1.5 py-1 text-[13px] leading-none font-semibold text-accent-texte hover:bg-surface-2"
+          >
+            Modifier
+          </NavLink>
+        </div>
         {categories.map((c) => {
           const nombre = notesDe(d, c.id).length
           return (

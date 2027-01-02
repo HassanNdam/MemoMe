@@ -446,7 +446,7 @@ export function Accueil() {
         </div>
       </div>
       <div className="grid gap-6 large:grid-cols-2 large:items-start">
-        <Section titre="Catégories">
+        <Section titre="Catégories" lien={{ vers: A.categories, texte: 'Modifier' }}>
           <Groupe>
             {categoriesVisibles(d).map((c) => (
               <Rang
