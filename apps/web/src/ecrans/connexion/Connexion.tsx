@@ -157,9 +157,13 @@ export function Connexion() {
         ) : (
           <>
             <p className="text-gris">
-              Un e-mail vient de partir vers <strong className="text-encre">{email.trim()}</strong>.
-              Tape le code à 6 chiffres, ou touche le lien de l’e-mail sur cet appareil. Il est
-              valable 10 minutes.
+              Si <strong className="text-encre">{email.trim()}</strong> est l’adresse de ton compte,
+              un e-mail vient de partir. Tape le code à 6 chiffres, ou touche le lien de l’e-mail
+              sur cet appareil. Il est valable 10 minutes.
+            </p>
+            <p className="text-base text-gris">
+              Rien après une minute ? Vérifie l’adresse et les indésirables, puis « Renvoyer un code
+              ».
             </p>
             <Champ
               ref={champCode}
