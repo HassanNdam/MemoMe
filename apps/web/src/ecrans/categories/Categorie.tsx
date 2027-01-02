@@ -28,6 +28,7 @@ import { Editeur } from '../notes/Editeur.tsx'
 import { CarteNote, TYPE_GLISSE } from '../notes/RangNote.tsx'
 import { Introuvable } from '../erreurs/Introuvable.tsx'
 import { useModaleCategorie } from './modale-categorie.ts'
+import { NomCategorie } from './NomCategorie.tsx'
 
 /**
  * Les colonnes À faire, En cours, Fait. Sur ordinateur, on glisse une carte d'une colonne à
@@ -205,6 +206,8 @@ export function Categorie() {
       <TitreEcran
         avant={<Pastille couleur={categorie.couleur} grande />}
         titre={categorie.nom}
+        // Le nom se change au clic, comme le titre d'une note (la fenêtre « Modifier » reste).
+        champ={<NomCategorie key={categorie.id} categorie={categorie} />}
         actions={
           <>
             <Segment<Vue>

@@ -213,7 +213,7 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 3h14l8 8v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#F2C230"/><path d="M20 3v6a2 2 0 0 0 2 2h6" fill="#D9A514"/><path d="M9 16h12M9 21h8" stroke="#1B1A17" stroke-width="2.4" stroke-linecap="round"/></svg>
       <span class="mot">MemoMe</span>
       <span class="sep" aria-hidden="true"></span>
-      <span class="meta">Cadrage technique de la version hébergée · version 0.9 · validé le 31 décembre 2026, complété le même jour : archives, étiquettes, tableau de bord, socle du sprint 0, procédure IONOS mise en attente, vraies dépenses testées en local seulement (sprint 1) ; routes de l’API précisées au sprint 5 (1er janvier 2027) ; écran Catégories ajouté (2 janvier 2027)</span>
+      <span class="meta">Cadrage technique de la version hébergée · version 0.9 · validé le 31 décembre 2026, complété le même jour : archives, étiquettes, tableau de bord, socle du sprint 0, procédure IONOS mise en attente, vraies dépenses testées en local seulement (sprint 1) ; routes de l’API précisées au sprint 5 (1er janvier 2027) ; écran Catégories et nom modifiable au clic (2 janvier 2027)</span>
     </div>
     <div style="display:grid;gap:16px">
       <h1>Une appli installable sur ton IONOS, puis sur l'App Store avec le même code</h1>
@@ -775,7 +775,7 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
           <tr><td><b>Maintenance et erreurs</b></td><td>page de maintenance, page introuvable, état hors connexion</td><td>page 503 de Laravel</td><td class="m">S0 · S2</td></tr>
           <tr><td><b>Connexion</b></td><td>connexion (lien et code)</td><td><code>/auth</code>, e-mail à la charte, jetons d'appareil</td><td class="m">S5</td></tr>
           <tr><td><b>Accueil et tableau de bord</b></td><td>accueil : champ « Noter quelque chose… », indicateurs (dépensé du mois face au prévu, projets en cours, en retard, objectifs), où part l'argent, à décider, dépenses des 6 derniers mois, modifiées récemment ; le logo ramène à l'accueil</td><td>cœur (saisie rapide, échéances, totaux, rythme du mois), IndexedDB</td><td class="m">S3 · S4</td></tr>
-          <tr><td><b>Catégories et notes</b></td><td>catégorie en liste, catégorie en tableau (glisser-déposer), note (cases, échéance, étiquettes de statut en couleur, étoile), création et modification des catégories ; écran Catégories (toutes, à renommer, recolorer, déplacer ou supprimer), bouton « Modifier » sur chaque catégorie</td><td><code>notes</code>, <code>categories</code>, corbeille</td><td class="m">S3 · S5</td></tr>
+          <tr><td><b>Catégories et notes</b></td><td>catégorie en liste, catégorie en tableau (glisser-déposer), note (cases, échéance, étiquettes de statut en couleur, étoile), création et modification des catégories ; écran Catégories (toutes, à renommer, recolorer, déplacer ou supprimer), bouton « Modifier » sur chaque catégorie, nom modifiable au clic sur le titre</td><td><code>notes</code>, <code>categories</code>, corbeille</td><td class="m">S3 · S5</td></tr>
           <tr><td><b>Échéances et objectifs</b></td><td>échéances, objectifs</td><td>cœur (échéances, avancement)</td><td class="m">S4</td></tr>
           <tr><td><b>Recherche</b></td><td>chercher (notes et lignes de budget)</td><td>sur l'appareil, sans serveur</td><td class="m">S4</td></tr>
           <tr><td><b>Argent</b></td><td>argent, budget de l'année, mois et saisie rapide</td><td><code>budgets</code>, <code>budget_lines</code>, <code>label_dictionary</code>, cœur (montants, classement, totaux)</td><td class="m">S4</td></tr>
@@ -892,7 +892,7 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
       ["s5-7", "Documentation de l’API", "Scramble sur /docs/api, réservée à ta session", 0.5],
       ["s5-8", "Tests", "Pest sur la connexion et la synchro, Playwright hors connexion puis en ligne", 0.5],
       ["s5-9", "Archives 2022-2026", "notes d’origine en lecture seule, budgets 2022 à 2025, catégorie Archives, import des archives", 0.5],
-      ["s5-10", "Modifier les catégories", "écran Catégories, bouton « Modifier » visible, liens depuis l’accueil, le menu et les réglages", 0.5]
+      ["s5-10", "Modifier les catégories", "écran Catégories, bouton « Modifier » visible, nom modifiable au clic sur le titre, liens depuis l’accueil, le menu et les réglages", 0.5]
     ]},
     { id: "s6", num: "Sprint 6", titre: "Sauvegardes et rappels", but: "Ne rien perdre, ne rien oublier.", livrable: "Une sauvegarde chiffrée chaque nuit sur le serveur et dans Google Drive, une chaque soir dans iCloud Drive, et les rappels d’échéance.", depend: "Sprint 5.", taches: [
       ["s6-1", "Sauvegarde de nuit", "export JSON chiffré, 30 copies, e-mail si elle échoue", 0.5],

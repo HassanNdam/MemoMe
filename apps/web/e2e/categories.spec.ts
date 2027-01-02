@@ -134,3 +134,47 @@ test('sur l’écran d’une catégorie, le bouton Modifier se voit', async ({ p
   await creerCategorie(page, 'Santé')
   await expect(page.getByRole('button', { name: 'Modifier la catégorie' })).toHaveText('Modifier')
 })
+
+test('le nom se change au clic sur le titre, comme celui d’une note', async ({ page }) => {
+  await creerCategorie(page, 'Voyages')
+  const nom = page.getByRole('textbox', { name: 'Nom de la catégorie' })
+  await expect(nom).toHaveValue('Voyages')
+  await nom.click()
+  await nom.fill('Voyages & week-ends')
+  await nom.press('Enter')
+  await expect(page.getByRole('heading', { level: 1, name: 'Voyages & week-ends' })).toBeAttached()
+
+  // Enregistré sur l'appareil : le nom tient au rechargement et se voit dans l'accueil.
+  await page.reload()
+  await expect(nom).toHaveValue('Voyages & week-ends')
+  await accueil(page)
+  await expect(
+    page
+      .getByRole('region', { name: 'Catégories' })
+      .getByRole('link', { name: /Voyages & week-ends/ }),
+  ).toBeVisible()
+})
+
+test('un nom vide ou déjà pris est refusé, Échap rend le nom d’avant', async ({ page }) => {
+  await creerCategorie(page, 'Voyages')
+  await creerCategorie(page, 'Santé')
+  const nom = page.getByRole('textbox', { name: 'Nom de la catégorie' })
+
+  await nom.fill('voyages')
+  await expect(page.getByRole('alert')).toContainText('Une catégorie porte déjà ce nom.')
+  await expect(nom).toHaveAttribute('aria-invalid', 'true')
+  await nom.press('Tab')
+  await expect(nom).toHaveValue('Santé')
+
+  await nom.fill('')
+  await expect(page.getByRole('alert')).toContainText('Une catégorie a besoin d’un nom.')
+  await nom.press('Tab')
+  await expect(nom).toHaveValue('Santé')
+
+  // Enregistré pendant la frappe, puis Échap : le nom d'avant revient, partout.
+  await nom.fill('Santé & sport')
+  await expect(page.getByRole('heading', { level: 1, name: 'Santé & sport' })).toBeAttached()
+  await nom.press('Escape')
+  await expect(nom).toHaveValue('Santé')
+  await expect(page.getByRole('heading', { level: 1, name: 'Santé' })).toBeAttached()
+})
