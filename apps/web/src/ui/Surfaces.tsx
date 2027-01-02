@@ -193,11 +193,17 @@ export function TitreEcran({
   avant,
   sousTitre,
   actions,
+  champ,
 }: {
   titre: ReactNode
   avant?: ReactNode
   sousTitre?: ReactNode
   actions?: ReactNode
+  /**
+   * Un champ qui tient lieu de titre (le nom d'une catégorie, modifiable au clic) : le titre reste
+   * pour le lecteur d'écran et l'onglet, le champ se montre à sa place.
+   */
+  champ?: ReactNode
 }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -205,7 +211,14 @@ export function TitreEcran({
       {typeof titre === 'string' && <title>{`${titre} · MemoMe`}</title>}
       {avant}
       <div className="min-w-0 flex-[1_1_11ch]">
-        <h1 className="text-[clamp(1.75rem,4.4vw,2.3rem)] leading-[1.1] font-bold">{titre}</h1>
+        <h1
+          className={
+            champ ? 'sr-only' : 'text-[clamp(1.75rem,4.4vw,2.3rem)] leading-[1.1] font-bold'
+          }
+        >
+          {titre}
+        </h1>
+        {champ}
         {sousTitre && <p className="mt-1 text-base text-gris">{sousTitre}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

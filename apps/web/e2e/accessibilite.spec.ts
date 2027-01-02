@@ -28,6 +28,8 @@ for (const theme of ['light', 'dark'] as const) {
     test.use({ colorScheme: theme })
 
     test('tous les écrans, sans défaut axe', async ({ page }) => {
+      // 17 écrans passés à axe : près de 30 secondes à lui seul, davantage sous charge.
+      test.slow()
       await page.goto('/?demo')
       for (const ecran of ECRANS) {
         await page.goto(ecran)

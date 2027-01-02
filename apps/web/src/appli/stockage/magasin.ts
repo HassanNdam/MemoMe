@@ -22,6 +22,7 @@ import {
   nomDejaPris,
   placerCategorie,
   plusRecents,
+  renommerCategorie as renommer,
   restaurer,
   retenir,
   supprimerCategorie,
@@ -322,6 +323,23 @@ export class Magasin {
     return finale
   }
 
+  /**
+   * Renomme une catégorie depuis son titre, comme on change le titre d'une note.
+   * Lève CategorieRefusee pour un nom vide ou déjà pris ; ne réécrit rien si le nom ne change pas.
+   */
+  renommerCategorie = (id: string, nom: string): Categorie => {
+    const d = this.exiger()
+    const c = d.categories.find((k) => k.id === id && !k.supprimeLe)
+    if (!c) throw new CategorieRefusee('Cette catégorie n’existe plus.')
+    if (nomDejaPris(nom, d.categories, id)) {
+      throw new CategorieRefusee('Une catégorie porte déjà ce nom.')
+    }
+    const renommee = renommer(c, nom, this.horloge())
+    if (renommee.nom === c.nom) return c
+    void this.ecrire({ categories: [renommee] })
+    return renommee
+  }
+
   /** L'affichage choisi sur l'écran d'une catégorie devient le sien. */
   changerVue = (id: string, vue: Vue): void => {
     const c = this.donnees?.categories.find((k) => k.id === id && !k.supprimeLe)
@@ -537,6 +555,7 @@ export type Actions = Pick<
   | 'ouvrirNote'
   | 'quitterNote'
   | 'enregistrerCategorie'
+  | 'renommerCategorie'
   | 'changerVue'
   | 'supprimerCategorie'
   | 'ajouterLignes'

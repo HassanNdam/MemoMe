@@ -463,3 +463,31 @@ describe('importer depuis le prototype', () => {
     expect(encore).toEqual({ notes: 0, categories: 0, budgets: 0, lignes: 0 })
   })
 })
+
+describe('renommer une catégorie depuis son titre', () => {
+  it('enregistre le nouveau nom, propre, et rien si le nom ne change pas', () => {
+    const { t, m } = nouveau()
+    expect(m.renommerCategorie('famille', '  Famille   proche ')).toMatchObject({
+      nom: 'Famille proche',
+      modifieLe: QUAND.instant,
+    })
+    expect(m.lire()?.categories.find((c) => c.id === 'famille')?.nom).toBe('Famille proche')
+    m.renommerCategorie('famille', 'Famille proche')
+    expect(t.ecritures).toHaveLength(1)
+  })
+
+  it('refuse un nom vide, un nom déjà pris et une catégorie disparue', () => {
+    const { t, m } = nouveau()
+    expect(() => m.renommerCategorie('famille', '   ')).toThrow(CategorieRefusee)
+    expect(() => m.renommerCategorie('famille', 'projets TECH')).toThrow(
+      'Une catégorie porte déjà ce nom.',
+    )
+    expect(() => m.renommerCategorie('inconnue', 'Voyages')).toThrow('n’existe plus')
+    expect(t.ecritures).toHaveLength(0)
+  })
+
+  it('renomme aussi une catégorie fixe', () => {
+    const { m } = nouveau()
+    expect(m.renommerCategorie('notes', 'En vrac').nom).toBe('En vrac')
+  })
+})
