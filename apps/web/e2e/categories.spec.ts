@@ -1,4 +1,4 @@
-import { accueil, contenu, creerCategorie, expect, noter, test } from './outils.ts'
+import { accueil, contenu, creerCategorie, expect, noter, sansDefautAxe, test } from './outils.ts'
 
 test('créer une catégorie, refuser un nom déjà pris', async ({ page }) => {
   await creerCategorie(page, 'Santé', 'Liste')
@@ -25,7 +25,10 @@ test('renommer, changer la couleur et la place dans le menu', async ({ page }) =
   await expect(page.getByRole('heading', { level: 1, name: 'Santé & sport' })).toBeVisible()
 
   await accueil(page)
-  const categories = page.getByRole('region', { name: 'Catégories' }).getByRole('link')
+  const categories = page
+    .getByRole('region', { name: 'Catégories' })
+    .getByRole('link')
+    .filter({ hasNotText: /^Modifier$/ })
   await expect(categories.first()).toContainText('Santé & sport')
   await expect(categories.nth(1)).toContainText('Voyages')
 })
@@ -73,4 +76,61 @@ test('les catégories fixes ne se suppriment pas', async ({ page }) => {
   const fenetre = page.getByRole('dialog', { name: 'Modifier la catégorie' })
   await expect(fenetre.getByLabel('Nom')).toHaveValue('Notes rapides')
   await expect(fenetre.getByRole('button', { name: 'Supprimer' })).toHaveCount(0)
+})
+
+test('l’écran des catégories : renommer, créer et supprimer sans le quitter', async ({ page }) => {
+  await creerCategorie(page, 'Voyages')
+  await accueil(page)
+  await page
+    .getByRole('region', { name: 'Catégories' })
+    .getByRole('link', { name: 'Modifier' })
+    .click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Catégories' })).toBeVisible()
+  await sansDefautAxe(page, 'écran Catégories')
+
+  await contenu(page)
+    .getByRole('button', { name: /^Voyages/ })
+    .click()
+  const fenetre = page.getByRole('dialog', { name: 'Modifier la catégorie' })
+  await fenetre.getByLabel('Nom').fill('Voyages & week-ends')
+  await fenetre.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(contenu(page).getByRole('button', { name: /^Voyages & week-ends/ })).toBeVisible()
+
+  await contenu(page).getByRole('button', { name: 'Nouvelle' }).click()
+  const nouvelle = page.getByRole('dialog', { name: 'Nouvelle catégorie' })
+  await nouvelle.getByLabel('Nom').fill('Jardin')
+  await nouvelle.getByRole('button', { name: 'Créer' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Catégories' })).toBeVisible()
+  await expect(contenu(page).getByRole('button', { name: /^Jardin/ })).toBeVisible()
+
+  await contenu(page)
+    .getByRole('button', { name: /^Voyages & week-ends/ })
+    .click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click()
+  await page
+    .getByRole('dialog', { name: 'Supprimer « Voyages & week-ends » ?' })
+    .getByRole('button', { name: 'Supprimer la catégorie' })
+    .click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Catégories' })).toBeVisible()
+  await expect(contenu(page).getByRole('button', { name: /^Voyages/ })).toHaveCount(0)
+})
+
+test('les réglages, et le menu sur ordinateur, mènent aux catégories', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('/reglages')
+  await contenu(page)
+    .getByRole('link', { name: /Tes catégories/ })
+    .click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Catégories' })).toBeVisible()
+  if (isMobile) return
+  await accueil(page)
+  await page.getByRole('link', { name: 'Modifier les catégories' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Catégories' })).toBeVisible()
+})
+
+test('sur l’écran d’une catégorie, le bouton Modifier se voit', async ({ page }) => {
+  await creerCategorie(page, 'Santé')
+  await expect(page.getByRole('button', { name: 'Modifier la catégorie' })).toHaveText('Modifier')
 })

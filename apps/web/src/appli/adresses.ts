@@ -6,6 +6,8 @@ import { cleMois, type CleMois } from '@memome/core'
  */
 export const A = {
   accueil: '/',
+  /** Toutes les catégories, pour les modifier. */
+  categories: '/categories',
   categorie: (id: string) =>
     id === 'argent' ? '/argent' : `/categories/${encodeURIComponent(id)}`,
   note: (id: string) => `/notes/${encodeURIComponent(id)}`,

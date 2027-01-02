@@ -19,7 +19,7 @@ import {
   useDonnees,
 } from '../../appli/donnees.ts'
 import { useOrdi } from '../../appli/ecran.ts'
-import { Bouton, BoutonRond } from '../../ui/Bouton.tsx'
+import { Bouton } from '../../ui/Bouton.tsx'
 import { Segment } from '../../ui/Champs.tsx'
 import { Etiquette, EtiquetteNote, Pastille, PuceEcheance } from '../../ui/Reperes.tsx'
 import { Groupe, TitreEcran, Vide } from '../../ui/Surfaces.tsx'
@@ -216,11 +216,15 @@ export function Categorie() {
                 { valeur: 'tableau', texte: 'Tableau', icone: 'colonnes' },
               ]}
             />
-            <BoutonRond
+            <Bouton
+              variante="secondaire"
+              taille="petit"
               icone="reglages"
-              etiquette="Modifier la catégorie"
+              aria-label="Modifier la catégorie"
               onClick={() => ouvrirCategorie(categorie.id)}
-            />
+            >
+              Modifier
+            </Bouton>
             {!archives && (
               <Bouton taille="petit" icone="plus" onClick={nouvelle}>
                 Nouvelle

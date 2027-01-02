@@ -6,6 +6,7 @@ const { annee, mois } = moisDuNavigateur()
 
 const ECRANS = [
   '/',
+  '/categories',
   '/categories/maison',
   '/categories/idees',
   '/categories/archives',

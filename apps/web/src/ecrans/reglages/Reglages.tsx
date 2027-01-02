@@ -275,6 +275,16 @@ export function Reglages() {
           </p>
         </Carte>
       </Section>
+      <Section titre="Catégories">
+        <Groupe>
+          <Rang
+            vers={A.categories}
+            titre="Tes catégories"
+            detail="Nom, couleur, affichage, place dans le menu, suppression"
+            chevron
+          />
+        </Groupe>
+      </Section>
       <Compte />
       <Section titre="Tes données">
         <Carte className="grid gap-3.5">

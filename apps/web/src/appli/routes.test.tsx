@@ -31,6 +31,7 @@ afterEach(cleanup)
 /** Chaque écran du prototype, son adresse et le titre qu'il affiche. */
 const ECRANS: [adresse: string, titre: string | RegExp][] = [
   ['/', 'Aujourd’hui'],
+  ['/categories', 'Catégories'],
   ['/categories/maison', 'Perso & maison'],
   ['/categories/idees', 'Idées & livres'],
   ['/categories/archives', 'Archives'],
