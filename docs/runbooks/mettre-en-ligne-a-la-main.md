@@ -70,19 +70,22 @@ cp .env.production.example .env && chmod 600 .env
 nano .env        # APP_URL, DB_*, MAIL_*, MEMOME_EMAIL : remplacer les valeurs entre <…>, remplir les mots de passe vides
 PHP=<php8.3-cli>
 $PHP artisan key:generate --force
+$PHP artisan memome:cles        # clé des sauvegardes et clés des notifications (sprint 6)
 $PHP artisan migrate --force
 $PHP artisan optimize
 ```
 
+Copie aussitôt `MEMOME_CLE_SAUVEGARDES` dans ton gestionnaire de mots de passe : sans elle, aucune sauvegarde ne se relit ([sauvegardes-et-rappels.md](sauvegardes-et-rappels.md)).
+
 ### 4. Tâche cron, chaque minute
 
-Le planificateur de Laravel lancera les sauvegardes de nuit et les rappels (sprint 6). Avec le chemin absolu donné par `cd ~/memome/apps/api && pwd` :
+Le planificateur de Laravel lance la sauvegarde de nuit et le rappel du matin. Avec le chemin absolu donné par `cd ~/memome/apps/api && pwd` :
 
 ```
 * * * * * cd <chemin-absolu>/memome/apps/api && <php8.3-cli> artisan schedule:run >> /dev/null 2>&1
 ```
 
-À créer dans l'espace client IONOS (Hébergement → Tâches cron) ou avec `crontab -e` en SSH si l'offre le permet. Si l'offre n'accepte pas « chaque minute », toutes les 5 minutes suffisent jusqu'au sprint 6.
+À créer dans l'espace client IONOS (Hébergement → Tâches cron) ou avec `crontab -e` en SSH si l'offre le permet. Si l'offre n'accepte pas « chaque minute », toutes les 5 ou 15 minutes marchent aussi : chaque tâche regarde elle-même si c'est l'heure et rattrape un passage manqué. `$PHP artisan schedule:list` montre les deux tâches.
 
 ### 5. Vérifier
 
@@ -91,6 +94,7 @@ Le planificateur de Laravel lancera les sauvegardes de nuit et les rappels (spri
 - `curl -fsS https://memome.<ton-domaine>/api/v1/health` renvoie `"status":"ok"` et la bonne version.
 - `https://memome.<ton-domaine>/.env` affiche l'appli, jamais le fichier ; `https://memome.<ton-domaine>/robots.txt` contient `Disallow: /`.
 - Page de maintenance : `$PHP artisan down --render="errors::503"`, recharger la page (code 503, page MemoMe), puis `$PHP artisan up`.
+- Sauvegardes : **Réglages → Sauvegardes → Sauvegarder maintenant** affiche « Sauvegardé aujourd'hui à… ». Puis Google Drive ([google-drive.md](google-drive.md)) et le raccourci iPhone ([sauvegardes-et-rappels.md](sauvegardes-et-rappels.md)), une fois.
 
 ## À chaque version
 
@@ -216,3 +220,4 @@ gunzip < ~/memome-sauvegardes/base-AAAAMMJJ-HHMM-avant-vX.Y.Z.sql.gz | mysql -h 
 | 404 sur l'adresse de l'appli                      | `public/app.html` manque : le paquet est incomplet, le refaire                                                                                                                                      |
 | 403 sur tout le site                              | la racine du sous-domaine doit être `memome/apps/api/public`, pas `memome/` ni `memome/apps/api`                                                                                                    |
 | Ancienne version affichée après la mise en ligne  | le service worker se met à jour au chargement suivant : fermer l'appli et la rouvrir                                                                                                                |
+| Sauvegarde ou rappel qui ne part pas              | [sauvegardes-et-rappels.md](sauvegardes-et-rappels.md), « En cas de souci »                                                                                                                         |
