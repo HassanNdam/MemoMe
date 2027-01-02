@@ -33,10 +33,14 @@ final class CodesDeConnexion
             return;
         }
         if (! hash_equals($proprietaire, $email)) {
+            // Rien ne part, et la réponse ne le dit pas. Le journal, lui, le dit (adresse masquée) :
+            // de quoi comprendre une faute de frappe, ou un MEMOME_EMAIL resté sur une autre adresse.
+            Log::info('Code demandé pour une adresse qui n’est pas celle du compte (MEMOME_EMAIL) : '.self::masquer($email));
+
             return;
         }
 
-        $user = User::firstOrCreate(['email' => $proprietaire]);
+        $user = $this->compte($proprietaire);
         // Un seul code valable à la fois : le dernier demandé.
         $user->codes()->delete();
 
@@ -53,6 +57,38 @@ final class CodesDeConnexion
         // pas être détourné vers un autre site.
         $adresse = rtrim((string) config('app.url'), '/').'/connexion?lien='.$lien;
         Mail::to($proprietaire)->send(new CodeDeConnexion($code, $adresse, $minutes));
+    }
+
+    /**
+     * Le compte, unique (ADR-0006). Si l'adresse du propriétaire a changé dans le .env, le compte
+     * existant la prend : ses notes, ses budgets et ses appareils restent, au lieu d'un second
+     * compte vide. S'il y en a déjà plusieurs (ce qui n'arrive que dans les tests), on n'en touche
+     * aucun.
+     */
+    private function compte(string $proprietaire): User
+    {
+        $user = User::where('email', $proprietaire)->first();
+        if ($user !== null) {
+            return $user;
+        }
+        $seul = User::query()->count() === 1 ? User::query()->first() : null;
+        if ($seul === null) {
+            return User::create(['email' => $proprietaire]);
+        }
+        $seul->email = $proprietaire;
+        $seul->email_verified_at = null;
+        $seul->save();
+        Log::info('Le compte prend la nouvelle adresse de MEMOME_EMAIL : '.self::masquer($proprietaire));
+
+        return $seul;
+    }
+
+    /** « n•••@gmail.com » : assez pour reconnaître une adresse dans le journal, pas pour la lire. */
+    private static function masquer(string $email): string
+    {
+        [$nom, $domaine] = array_pad(explode('@', $email, 2), 2, '');
+
+        return mb_substr($nom, 0, 1).'•••@'.$domaine;
     }
 
     /**

@@ -3,6 +3,8 @@
 use App\Mail\CodeDeConnexion;
 use App\Models\LoginCode;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
@@ -175,4 +177,39 @@ it('refuse un jeton expiré', function () {
     $jeton = $user->createToken('Vieux PC', ['*'], now()->subDay())->plainTextToken;
 
     $this->withToken($jeton)->getJson('/api/v1/me')->assertUnauthorized();
+});
+
+it('garde le compte et ses données quand l’adresse du propriétaire change', function () {
+    [$user, $jeton] = appareil();
+    $this->withToken($jeton)->postJson('/api/v1/sync', ['notes' => [element('notes')]])->assertOk();
+    config(['memome.proprietaire' => 'nouvelle@exemple.fr']);
+
+    $this->postJson('/api/v1/auth/code', ['email' => 'nouvelle@exemple.fr'])->assertStatus(202);
+
+    Mail::assertSent(CodeDeConnexion::class, fn (CodeDeConnexion $m) => $m->hasTo('nouvelle@exemple.fr'));
+    expect(User::count())->toBe(1)
+        ->and($user->refresh()->email)->toBe('nouvelle@exemple.fr')
+        ->and(DB::table('notes')->where('user_id', $user->id)->count())->toBe(1)
+        ->and($user->tokens()->count())->toBe(1);
+});
+
+it('ne touche à aucun compte quand il y en a déjà plusieurs', function () {
+    User::factory()->count(2)->create();
+    config(['memome.proprietaire' => 'nouvelle@exemple.fr']);
+
+    $this->postJson('/api/v1/auth/code', ['email' => 'nouvelle@exemple.fr'])->assertStatus(202);
+
+    expect(User::count())->toBe(3)
+        ->and(User::where('email', 'nouvelle@exemple.fr')->exists())->toBeTrue();
+});
+
+it('note dans le journal, adresse masquée, un code demandé pour une autre adresse', function () {
+    Log::spy();
+
+    $this->postJson('/api/v1/auth/code', ['email' => 'autre@exemple.fr'])->assertStatus(202);
+
+    Log::shouldHaveReceived('info')
+        ->withArgs(fn (string $message) => str_contains($message, 'a•••@exemple.fr') && ! str_contains($message, 'autre@'))
+        ->once();
+    Mail::assertNothingSent();
 });
