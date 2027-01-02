@@ -19,6 +19,10 @@ export const A = {
   mois: (cle: CleMois) => `/argent/${cle.slice(0, 4)}/${cle.slice(5, 7)}`,
   moisDe: (annee: number, mois: number) => A.mois(cleMois(annee, mois)),
   reglages: '/reglages',
+  /** Les sauvegardes (serveur, Google Drive, iCloud Drive) et la restauration. */
+  sauvegardes: '/reglages/sauvegardes',
+  /** L'e-mail du matin et les notifications. */
+  rappels: '/reglages/rappels',
   corbeille: '/corbeille',
   importer: (type: 'notes' | 'archives' = 'notes') =>
     type === 'archives' ? '/importer?type=archives' : '/importer',

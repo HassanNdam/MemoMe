@@ -2,6 +2,7 @@
 /app.html
 /assets/
 /sw.js
+/notifications-sw.js
 /workbox-*.js
 /registerSW.js
 /manifest.webmanifest

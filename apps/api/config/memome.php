@@ -37,4 +37,46 @@ return [
         'page' => 1000,
     ],
 
+    /*
+    | Les sauvegardes (ADR-09) : chaque nuit après l'heure dite (heure du compte), tout le compte en
+    | JSON chiffré (AES-256-GCM), gardé en 30 copies dans storage/app/private/sauvegardes et envoyé
+    | dans Google Drive s'il est relié. La clé est dans le .env du serveur, jamais dans le dépôt :
+    | `php artisan memome:cles` la crée. Sans elle, aucune sauvegarde ne se lit : en garder une
+    | copie hors du serveur (gestionnaire de mots de passe).
+    */
+    'sauvegardes' => [
+        'cle' => (string) env('MEMOME_CLE_SAUVEGARDES', ''),
+        'heure' => '03:00',
+        'copies' => 30,
+        'dossier' => 'sauvegardes',
+    ],
+
+    /*
+    | Google Drive : un projet Google Cloud à toi, un identifiant OAuth de type « Application Web »,
+    | l'accès « drive.file » seulement (MemoMe ne voit que les fichiers qu'il a créés).
+    | docs/runbooks/google-drive.md dit comment les obtenir.
+    */
+    'google' => [
+        'client_id' => (string) env('MEMOME_GOOGLE_CLIENT_ID', ''),
+        'client_secret' => (string) env('MEMOME_GOOGLE_CLIENT_SECRET', ''),
+        // L'adresse de retour déclarée chez Google ; par défaut celle de l'appli.
+        'retour' => (string) env('MEMOME_GOOGLE_RETOUR', rtrim((string) env('APP_URL', ''), '/').'/api/v1/google/retour'),
+        'dossier' => 'MemoMe',
+        'copies' => 30,
+    ],
+
+    /*
+    | Les rappels du matin : un e-mail et une notification sur les appareils abonnés, avec les
+    | échéances du jour et celles en retard, à l'heure choisie dans l'appli (07:30 au départ).
+    | Les notifications web demandent une paire de clés VAPID, créée par `php artisan memome:cles`.
+    */
+    'rappels' => [
+        'heure' => '07:30',
+    ],
+
+    'notifications' => [
+        'publique' => (string) env('MEMOME_VAPID_PUBLIQUE', ''),
+        'privee' => (string) env('MEMOME_VAPID_PRIVEE', ''),
+    ],
+
 ];

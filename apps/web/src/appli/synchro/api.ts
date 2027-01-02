@@ -26,7 +26,7 @@ function messageDe(corps: unknown): string | null {
   return premier ?? message ?? null
 }
 
-export type Methode = 'GET' | 'POST' | 'DELETE'
+export type Methode = 'GET' | 'POST' | 'PUT' | 'DELETE'
 
 export interface Api {
   appeler<T>(methode: Methode, chemin: string, corps?: unknown): Promise<T>

@@ -14,7 +14,9 @@ import { Introuvable } from '../ecrans/erreurs/Introuvable.tsx'
 import { Importer } from '../ecrans/importer/Importer.tsx'
 import { EcranNote } from '../ecrans/notes/EcranNote.tsx'
 import { Objectifs } from '../ecrans/objectifs/Objectifs.tsx'
+import { Rappels } from '../ecrans/rappels/Rappels.tsx'
 import { Reglages } from '../ecrans/reglages/Reglages.tsx'
+import { Sauvegardes } from '../ecrans/sauvegardes/Sauvegardes.tsx'
 import { Coquille } from '../mise-en-page/Coquille.tsx'
 import { Racine } from './Racine.tsx'
 
@@ -37,6 +39,8 @@ export const routes: RouteObject[] = [
           { path: 'argent/:annee', element: <Budget /> },
           { path: 'argent/:annee/:mois', element: <Mois /> },
           { path: 'reglages', element: <Reglages /> },
+          { path: 'reglages/sauvegardes', element: <Sauvegardes /> },
+          { path: 'reglages/rappels', element: <Rappels /> },
           { path: 'corbeille', element: <Corbeille /> },
           // La charte en vrais composants : en développement seulement, absente de l'appli compilée.
           ...(import.meta.env.DEV

@@ -213,7 +213,7 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 3h14l8 8v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#F2C230"/><path d="M20 3v6a2 2 0 0 0 2 2h6" fill="#D9A514"/><path d="M9 16h12M9 21h8" stroke="#1B1A17" stroke-width="2.4" stroke-linecap="round"/></svg>
       <span class="mot">MemoMe</span>
       <span class="sep" aria-hidden="true"></span>
-      <span class="meta">Cadrage technique de la version hébergée · version 0.9 · validé le 31 décembre 2026, complété le même jour : archives, étiquettes, tableau de bord, socle du sprint 0, procédure IONOS mise en attente, vraies dépenses testées en local seulement (sprint 1) ; routes de l’API précisées au sprint 5 (1er janvier 2027) ; écran Catégories et nom modifiable au clic (2 janvier 2027)</span>
+      <span class="meta">Cadrage technique de la version hébergée · version 0.10 · validé le 31 décembre 2026, complété le même jour : archives, étiquettes, tableau de bord, socle du sprint 0, procédure IONOS mise en attente, vraies dépenses testées en local seulement (sprint 1) ; routes de l’API précisées au sprint 5 (1er janvier 2027) ; écran Catégories et nom modifiable au clic, sauvegardes et rappels précisés au sprint 6 (2 janvier 2027)</span>
     </div>
     <div style="display:grid;gap:16px">
       <h1>Une appli installable sur ton IONOS, puis sur l'App Store avec le même code</h1>
@@ -432,7 +432,9 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
               <tr><td class="m">budgets</td><td>année, montant prévu par groupe, épargne prévue</td></tr>
               <tr><td class="m">budget_lines</td><td>mois, libellé, valeur notée, montant en euros, type (dépense, entrée, épargne, mouvement), groupe</td></tr>
               <tr><td class="m">label_dictionary</td><td>libellé → groupe, appris de tes 5 ans de dépenses et de chaque correction</td></tr>
-              <tr><td class="m">backups</td><td>date, destination (serveur, Google Drive), taille, statut</td></tr>
+              <tr><td class="m">backups</td><td>date, origine (nuit, à la demande, avant une restauration), fichier chiffré, taille, nombre d’éléments, statut sur le serveur et dans Google Drive, erreur</td></tr>
+              <tr><td class="m">google_accounts</td><td>Google Drive relié : adresse du compte, jeton de renouvellement chiffré, dossier MemoMe, dernière erreur</td></tr>
+              <tr><td class="m">push_subscriptions</td><td>un abonnement aux notifications par appareil, attaché à son jeton</td></tr>
             </tbody>
           </table>
         </div>
@@ -450,8 +452,11 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
           <tr><td class="m">POST /sync</td><td>envoi des changements faits hors connexion, par lots de 500 ; le plus récent gagne, le serveur à égalité, jamais de doublon</td></tr>
           <tr><td class="m">GET /export · POST /import</td><td>tout en JSON au format des sauvegardes de MemoMe, corbeille comprise ; l’import fusionne sans doublon. La sauvegarde du prototype est lue par l’appli, puis part par la synchro (bascule)</td></tr>
           <tr><td class="m">DELETE /donnees · POST /auth/logout · POST /auth/docs</td><td>tout effacer, sur chaque appareil (la génération change) ; fermer la session de cet appareil ; ouvrir la documentation pour deux heures</td></tr>
-          <tr><td class="m">GET · POST /backups</td><td>liste des sauvegardes ; en lancer une ; restaurer</td></tr>
-          <tr><td class="m">GET /export/ios?jeton=…</td><td>export à jeton dédié, lu chaque soir par le raccourci iPhone pour iCloud Drive</td></tr>
+          <tr><td class="m">GET · POST /backups</td><td>les 30 sauvegardes du serveur avec l’état de Google Drive et du raccourci iPhone ; en lancer une tout de suite</td></tr>
+          <tr><td class="m">POST /backups/{id}/restore · POST /restore</td><td>restaurer une sauvegarde du serveur ou un fichier (chiffré ou en clair) : aperçu d’abord, puis remplacement confirmé, état d’avant sauvegardé, génération nouvelle</td></tr>
+          <tr><td class="m">POST · DELETE /google · GET /google/retour</td><td>relier Google Drive (page d’accord de Google, accès aux seuls fichiers de MemoMe), retour de Google, délier</td></tr>
+          <tr><td class="m">POST · DELETE /raccourci · GET /export/ios</td><td>jeton dédié du raccourci iPhone, qui ne sert qu’à l’export chiffré lu chaque soir pour iCloud Drive (jeton dans l’en-tête Authorization, jamais dans l’adresse)</td></tr>
+          <tr><td class="m">GET · PUT /rappels · POST · DELETE /notifications</td><td>heure et e-mail du rappel du matin ; abonner ou désabonner cet appareil aux notifications, notification d’essai</td></tr>
           <tr><td class="m">GET /health</td><td>état de l'API et de la base, avec la version (503 si la base ne répond pas) ; utilisé par la surveillance et vérifié après chaque mise en ligne</td></tr>
         </tbody>
       </table>
@@ -578,7 +583,7 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
         <div class="etapes">
           <span class="etape">Audit des dépendances (composer, pnpm)</span>
           <span class="etape">Mises à jour proposées (Renovate), plus tard</span>
-          <span class="etape">Vérification de la dernière sauvegarde Google Drive (sprint 6)</span>
+          <span class="etape">Vérification des sauvegardes : avec la surveillance (sprint 7)</span>
         </div>
       </div>
     </div>
@@ -895,18 +900,18 @@ td .reco { display: inline-block; margin-left: 6px; font: 600 .75rem/1 var(--tex
       ["s5-10", "Modifier les catégories", "écran Catégories, bouton « Modifier » visible, nom modifiable au clic sur le titre, liens depuis l’accueil, le menu et les réglages", 0.5]
     ]},
     { id: "s6", num: "Sprint 6", titre: "Sauvegardes et rappels", but: "Ne rien perdre, ne rien oublier.", livrable: "Une sauvegarde chiffrée chaque nuit sur le serveur et dans Google Drive, une chaque soir dans iCloud Drive, et les rappels d’échéance.", depend: "Sprint 5.", taches: [
-      ["s6-1", "Sauvegarde de nuit", "export JSON chiffré, 30 copies, e-mail si elle échoue", 0.5],
+      ["s6-1", "Sauvegarde de nuit", "export JSON chiffré (AES-256-GCM, clé créée par php artisan memome:cles, copiée hors du serveur), 30 copies, e-mail si elle échoue", 0.5],
       ["s6-2", "Google Drive", "autorisation une fois, envoi chaque nuit dans le dossier MemoMe", 1.5],
-      ["s6-3", "iCloud Drive par Raccourcis", "export à jeton dédié, raccourci iPhone fourni, procédure pas à pas", 0.5],
+      ["s6-3", "iCloud Drive par Raccourcis", "export à jeton dédié (en-tête Authorization), raccourci à recopier pas à pas depuis l’appli, automatisation du soir", 0.5],
       ["s6-4", "Restaurer une sauvegarde", "depuis le serveur ou un fichier, avec aperçu avant de remplacer", 0.5],
       ["s6-5", "E-mail du matin", "les échéances du jour et celles en retard", 0.5],
-      ["s6-6", "Notifications sur l’iPhone", "notifications web de l’appli installée, iOS 16.4 et plus", 1]
+      ["s6-6", "Notifications sur l’iPhone", "notifications web de l’appli installée, iOS 16.4 et plus, avec l’écran Rappels (heure, e-mail, essai)", 1]
     ]},
     { id: "s7", num: "Sprint 7", titre: "Qualité et bascule", but: "Vérifier sur ton iPhone et ton PC, puis quitter le prototype.", livrable: "La version 1.0.0 en ligne, mise en ligne par toi, installée sur ton iPhone, avec toutes tes notes.", depend: "Sprints 5 et 6.", taches: [
       ["s7-1", "Ton iPhone et ton PC", "installation, hors connexion, synchro de l’un à l’autre", 1],
       ["s7-2", "Audit d’accessibilité", "axe et test manuel", 0.5],
       ["s7-3", "Performance", "ouverture en moins d’une seconde une fois installée, saisie instantanée", 0.5],
-      ["s7-4", "Surveillance", "Sentry, UptimeRobot, contrôle des sauvegardes", 0.5],
+      ["s7-4", "Surveillance", "Sentry, UptimeRobot, contrôle des sauvegardes (dont la copie Google Drive, chaque semaine)", 0.5],
       ["s0-9", "Procédure IONOS, avec toi", "mise en attente le 31/12/2026, à faire avant la bascule : php -v en SSH, base, sous-domaine, .env, cron, retour arrière", 0.5],
       ["s7-5", "Bascule depuis le prototype", "après ta mise en ligne : dernier export, import, vérification des totaux", 0.5],
       ["s7-6", "Version 1.0.0", "journal des changements, tag, paquet prêt ; tu la mets en ligne", 0.5]

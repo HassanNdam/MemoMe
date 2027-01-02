@@ -6,6 +6,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -52,5 +53,49 @@ class User extends Authenticatable
     public function codes(): HasMany
     {
         return $this->hasMany(LoginCode::class);
+    }
+
+    /** @return HasMany<Backup, $this> */
+    public function backups(): HasMany
+    {
+        return $this->hasMany(Backup::class);
+    }
+
+    /** @return HasOne<CompteGoogle, $this> */
+    public function compteGoogle(): HasOne
+    {
+        return $this->hasOne(CompteGoogle::class);
+    }
+
+    /** @return HasMany<AbonnementNotifications, $this> */
+    public function abonnements(): HasMany
+    {
+        return $this->hasMany(AbonnementNotifications::class);
+    }
+
+    /**
+     * Les rappels du matin : e-mail oui ou non, heure (HH:MM, heure du compte) et dernier jour
+     * traité, pour n'envoyer qu'une fois par jour.
+     *
+     * @return array{email: bool, heure: string, traiteLe: string|null}
+     */
+    public function rappels(): array
+    {
+        $r = $this->reglages['rappels'] ?? [];
+
+        return [
+            'email' => (bool) ($r['email'] ?? true),
+            'heure' => is_string($r['heure'] ?? null) ? $r['heure'] : (string) config('memome.rappels.heure'),
+            'traiteLe' => is_string($r['traiteLe'] ?? null) ? $r['traiteLe'] : null,
+        ];
+    }
+
+    /** @param  array{email?: bool, heure?: string, traiteLe?: string|null}  $changes */
+    public function changerRappels(array $changes): void
+    {
+        $reglages = $this->reglages ?? [];
+        $reglages['rappels'] = array_merge($this->rappels(), $changes);
+        $this->reglages = $reglages;
+        $this->save();
     }
 }

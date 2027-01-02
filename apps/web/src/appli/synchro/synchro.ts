@@ -29,6 +29,13 @@ interface ReponseEnvoi {
   invalides: { liste: NomListe; id: string | null; raison: string }[]
 }
 
+/** Ce que le serveur répond à une restauration confirmée. */
+export interface ReponseRestauration {
+  generation: number
+  /** La sauvegarde de l'état d'avant, faite sur le serveur juste avant de remplacer. */
+  avant: { id: number; le: string }
+}
+
 interface ReponseReception extends Partial<Listes> {
   generation: number
   curseur: number
@@ -277,6 +284,33 @@ export class Synchro {
     })
     await this.effacerIci(generation)
     await this.compter('a-jour')
+  }
+
+  /* ---------- Restaurer ---------- */
+
+  /**
+   * Remplace toutes les données par une sauvegarde (ADR-09). Ce qui attend part d'abord, pour que
+   * l'état d'avant, sauvegardé par le serveur, soit complet. Le serveur remplace tout et change de
+   * génération ; l'appareil efface ce qu'il a et reçoit la sauvegarde. Les autres appareils font
+   * de même à leur prochaine synchronisation. Il faut du réseau.
+   *
+   * @param chemin  /backups/{id}/restore (sauvegarde du serveur) ou /restore (fichier)
+   */
+  async restaurer(
+    chemin: string,
+    corps: Record<string, unknown> = {},
+  ): Promise<ReponseRestauration> {
+    if (!this.options.connecte() || !this.options.enLigne()) throw new HorsLigne()
+    await this.lancer()
+    this.arreter()
+    await this.enCours
+    const reponse = await this.api.appeler<ReponseRestauration>('POST', chemin, {
+      ...corps,
+      confirmer: true,
+    })
+    await this.effacerIci(reponse.generation)
+    await this.lancer()
+    return reponse
   }
 }
 

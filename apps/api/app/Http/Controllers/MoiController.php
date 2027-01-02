@@ -46,6 +46,8 @@ final class MoiController
             ->orderByDesc('last_used_at')
             ->orderByDesc('id')
             ->get()
+            // Le jeton du raccourci iPhone n'est pas un appareil : il a sa place dans les sauvegardes.
+            ->filter(fn (PersonalAccessToken $t) => $t->can('appareil'))
             ->sortByDesc(fn (PersonalAccessToken $t) => $t->getKey() === $actuelId)
             ->values()
             ->map(fn (PersonalAccessToken $t) => [
