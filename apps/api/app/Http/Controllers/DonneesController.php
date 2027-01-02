@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Sauvegardes\Sauvegardes;
 use App\Synchro\Listes;
 use App\Synchro\Synchronisation;
 use Illuminate\Http\JsonResponse;
@@ -13,7 +14,10 @@ use Illuminate\Http\Request;
  */
 final class DonneesController
 {
-    public function __construct(private readonly Synchronisation $synchro) {}
+    public function __construct(
+        private readonly Synchronisation $synchro,
+        private readonly Sauvegardes $sauvegardes,
+    ) {}
 
     /**
      * Tout exporter.
@@ -27,12 +31,7 @@ final class DonneesController
         $user = $request->user();
         $jour = now($user->fuseau)->format('Y-m-d');
 
-        return response()->json([
-            'format' => 'memome',
-            'version' => 1,
-            'exporteLe' => now()->utc()->format('Y-m-d\TH:i:s.v\Z'),
-            ...$this->synchro->tout($user),
-        ], 200, [
+        return response()->json($this->sauvegardes->exporter($user), 200, [
             'Content-Disposition' => "attachment; filename=\"memome-{$jour}.json\"",
         ], JSON_UNESCAPED_UNICODE);
     }
