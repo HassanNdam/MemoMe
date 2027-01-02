@@ -2,7 +2,6 @@ import { creerSauvegarde, estVide, jourDe, momentDe, nomDeSauvegarde } from '@me
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { A } from '../../appli/adresses.ts'
-import { useBientot } from '../../appli/bientot.ts'
 import { useCompte } from '../../appli/compte.ts'
 import { useDonnees, type Donnees } from '../../appli/donnees.ts'
 import { useEnLigne } from '../../appli/en-ligne.ts'
@@ -224,7 +223,6 @@ export function Reglages() {
   const d = useDonnees()
   const { synchro, session } = useCompte()
   const enLigne = useEnLigne()
-  const bientot = useBientot()
   const toast = useToast()
   const theme = useTheme()
   const [effacer, setEffacer] = useState(false)
@@ -286,6 +284,24 @@ export function Reglages() {
         </Groupe>
       </Section>
       <Compte />
+      <Section titre="Sauvegardes et rappels">
+        <Groupe>
+          <Rang
+            vers={A.sauvegardes}
+            debut={<Icone nom="nuage" className="size-5 text-gris" />}
+            titre="Sauvegardes"
+            detail="Chaque nuit sur ton serveur et dans Google Drive, chaque soir dans iCloud Drive"
+            chevron
+          />
+          <Rang
+            vers={A.rappels}
+            debut={<Icone nom="horloge" className="size-5 text-gris" />}
+            titre="Rappels du matin"
+            detail="Les échéances du jour par e-mail et en notification"
+            chevron
+          />
+        </Groupe>
+      </Section>
       <Section titre="Tes données">
         <Carte className="grid gap-3.5">
           <p className="text-base">
@@ -301,13 +317,9 @@ export function Reglages() {
             >
               Télécharger une sauvegarde
             </Bouton>
-            <Bouton
-              variante="secondaire"
-              taille="petit"
-              onClick={() => bientot('Importer une sauvegarde', 6)}
-            >
-              Importer une sauvegarde
-            </Bouton>
+            <Link to={A.sauvegardes} className={classesBouton('secondaire', 'petit')}>
+              Restaurer une sauvegarde
+            </Link>
             <Link to={A.importer()} className={classesBouton('secondaire', 'petit')}>
               Importer mes notes du prototype
             </Link>
@@ -331,15 +343,6 @@ export function Reglages() {
             chevron
           />
         </Groupe>
-      </Section>
-      <Section titre="Sauvegardes automatiques">
-        <Carte className="grid gap-2 text-base">
-          <p>
-            Chaque nuit, une sauvegarde chiffrée sur ton serveur et dans Google Drive ; chaque soir,
-            une copie dans iCloud Drive grâce à l’appli Raccourcis de l’iPhone. Elles arrivent au
-            sprint 6.
-          </p>
-        </Carte>
       </Section>
       <Section titre="Données d’exemple">
         <Carte className="grid gap-3 text-base">

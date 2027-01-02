@@ -44,6 +44,8 @@ const ECRANS: [adresse: string, titre: string | RegExp][] = [
   ['/argent/2026', 'Budget 2026'],
   ['/argent/2026/12', 'Décembre 2026'],
   ['/reglages', 'Réglages'],
+  ['/reglages/sauvegardes', 'Sauvegardes'],
+  ['/reglages/rappels', 'Rappels'],
   ['/importer', 'Importer tes notes'],
   ['/importer?type=archives', 'Importer tes archives'],
   ['/connexion', 'Connexion'],

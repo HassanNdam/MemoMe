@@ -39,6 +39,8 @@ export default defineConfig({
       workbox: {
         // L'API, sa documentation et la page de santé de Laravel ne passent jamais par l'appli.
         navigateFallbackDenylist: [/^\/api\//, /^\/docs\//, /^\/up$/],
+        // Les notifications du matin (public/notifications-sw.js).
+        importScripts: ['notifications-sw.js'],
       },
     }),
   ],

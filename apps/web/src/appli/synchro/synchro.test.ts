@@ -267,6 +267,43 @@ describe('tout effacer', () => {
   })
 })
 
+describe('restaurer une sauvegarde', () => {
+  it('envoie d’abord ce qui attend, remplace tout ici, et les autres appareils suivent', async () => {
+    const serveur = new ServeurFactice()
+    const pc = appareil(serveur)
+    const iphone = appareil(serveur)
+    await pc.depot.ecrire({ notes: [note('Sauvegardée')] })
+    await pc.synchro.lancer()
+    await iphone.synchro.lancer()
+    const { id } = serveur.sauvegarder()
+    // Écrite après la sauvegarde, pas encore partie.
+    await pc.depot.ecrire({ notes: [note('Après', 5)] })
+
+    const r = await pc.synchro.restaurer(`/backups/${id}/restore`)
+
+    expect(r.generation).toBe(2)
+    expect(await notesDe(pc)).toEqual(['Sauvegardée'])
+    expect(await pc.depot.lireRepere()).toMatchObject({ generation: 2 })
+    // L'état d'avant, gardé par le serveur, a bien la note qui attendait.
+    const avant = serveur.sauvegardes.find((s) => s.declenchee === 'restauration')!
+    expect(avant.contenu.notes.map((n) => n.titre).sort()).toEqual(['Après', 'Sauvegardée'])
+    await iphone.synchro.lancer()
+    expect(await notesDe(iphone)).toEqual(['Sauvegardée'])
+  })
+
+  it('sans réseau, refuse sans rien toucher', async () => {
+    const serveur = new ServeurFactice()
+    const pc = appareil(serveur)
+    await pc.depot.ecrire({ notes: [note('Gardée')] })
+    const sansReseau = new Synchro(pc.depot, creerApi({ jeton: () => pc.jeton }), {
+      connecte: () => true,
+      enLigne: () => false,
+    })
+    await expect(sansReseau.restaurer('/backups/1/restore')).rejects.toBeInstanceOf(HorsLigne)
+    expect(await notesDe(pc)).toEqual(['Gardée'])
+  })
+})
+
 describe('session refusée et erreurs', () => {
   it('verrouille l’appareil déconnecté à distance, sans perdre sa file', async () => {
     const serveur = new ServeurFactice()
